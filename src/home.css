@@ -1,0 +1,1898 @@
+/* The home page: bright and airy, one particle orb drawn over the whole view behind a scroll
+   story on a smooth sky-blue ground, large white type, and rounded glass for
+   everything that is read or pressed.
+   Loaded last, after marks.css, so it wins over the shared styles it meets; every rule is scoped
+   to the home page (.is-home on the shell, set by App.tsx) or to elements only Home.tsx renders.
+   Shapes, space and the glass come from the shared tokens in theme.css. Scroll-driven changes
+   touch only transform and opacity (Home.tsx writes them); nothing here masks or blends a live
+   layer, and the frosted surfaces are the bar, the keys, the cards and the panels, one layer
+   deep, none of them the size of the view. */
+
+/* The bar's band at the top of the view. It lives on the root, not on the shell, because the root
+   scroller's snap padding (the scroll story, below) reads it; the home page inherits it. */
+:root {
+  --bar: 72px;
+}
+
+.is-home {
+  --ground: var(--sky);
+  --display: 'Hanken Grotesk Variable', var(--sans);
+  /* The display face's weight: medium, as the reference sets it, so white type stays crisp and
+     calm on the bright ground instead of thinning into it. */
+  --display-weight: 460;
+  /* The view under the bar's band (--bar, on the root), the orb's square and where its centre sits
+     in that view (a share of it), the hero's rule as a share of the view, and one story step's
+     scroll. */
+  --pin: calc(100svh - var(--bar));
+  --orb: min(82svh, 52vw);
+  --orb-at: 0.5;
+  --orb-y: calc(var(--orb-at) * 100%);
+  --rule: 0.68;
+  --unit: 130svh;
+  /* How far the orb drops in the hero (clear of the headline) and under the story's headings, as
+     fractions of its square, and how much of its height rises above the footer's edge at the
+     foot of the page. */
+  --hero-drop: 0.035;
+  --story-drop: 0.02;
+  --end-rise: 0.55;
+  /* Where a mark's line sits under its form, as a fraction of the orb's square below its centre. */
+  --line-at: 0.34;
+  --gutter: 40px;
+  /* The home page's glass: the deep-blue glass that carries words (cards, panels, the story's
+     lines) and the white frost of the second keys. */
+  --home-glass: var(--glass-sheen), var(--glass-tint);
+  --home-glass-key: var(--frost);
+  --home-frost: blur(24px) saturate(150%);
+  /* The shade under small white words set in the open (the hero's kicker and note): two close
+     deep-blue shadows that darken the ground along each stroke and a soft one round the word, so
+     the 11.5 and 13 px type keeps 4.5 : 1 over the moving light (measured). */
+  --open-shadow:
+    0 1px 2px rgba(3, 44, 82, 0.9), 0 0 4px rgba(3, 44, 82, 0.7), 0 0 12px rgba(3, 44, 82, 0.55);
+  background: var(--ground);
+}
+@media (max-width: 1100px) {
+  .is-home {
+    --gutter: 24px;
+  }
+}
+/* The page, its bar and its footer take the new face; dialogs keep the app's. */
+.home-track,
+.is-home .topbar,
+.is-home footer {
+  font-family: var(--display);
+}
+
+/* ---------- The bar ---------- */
+/* The bar is the app's floating capsule of glass (theme.css), here between the page's own
+   gutters, so the wordmark stands over the headline's edge and the account key over the call to
+   action's. */
+.is-home .topbar {
+  --bar-inset: var(--gutter);
+}
+/* While the page has scrolled, a strip of the ground's own blue sits round the bar, so the words
+   passing beneath it don't show round the capsule: the colour the ground has along the top (the
+   bloom lighter toward the right, the figure's head), and a short fade below it into the ground.
+   Gradients, not a second blur. */
+.home-edge {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5;
+  height: calc(var(--bar) + 14px);
+  background:
+    linear-gradient(
+        90deg,
+        rgb(17, 144, 190),
+        rgb(28, 152, 198) 25%,
+        rgb(40, 156, 201) 40%,
+        rgb(56, 151, 200) 55%,
+        rgb(62, 147, 197) 65%,
+        rgb(50, 151, 197) 75%,
+        rgb(36, 152, 196)
+      )
+      0 0 / 100% calc(var(--bar) - 4px) no-repeat,
+    linear-gradient(
+      180deg,
+      rgba(36, 150, 198, 0) calc(var(--bar) - 4px),
+      rgba(36, 150, 198, 0.8) calc(var(--bar) - 4px),
+      rgba(36, 150, 198, 0)
+    );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s var(--ease-out);
+}
+.app-shell:has(.topbar.is-scrolled) .home-edge {
+  opacity: 1;
+}
+
+/* ---------- The track: one canvas over the whole view, under the hero, the story and the rest ---------- */
+.home-track {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+  margin: 0 calc(50% - 50cqw);
+  color: #fff;
+}
+/* The orb's stage covers the whole view, from the very top (behind the bar) to the bottom, and
+   stays pinned there for the whole page; everything else scrolls over it. Home.tsx steps it out
+   of view while the orb is wholly out of sight, and holds it down at the very foot of the page. */
+.home-stage {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 100svh;
+  margin-top: calc(-1 * var(--bar));
+  pointer-events: none;
+}
+.home-stage .living-orb {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 0;
+  pointer-events: none;
+}
+.home-stage .orb-surface {
+  inset: 0;
+}
+/* The orb's square: where the page puts the orb (Home.tsx moves it with transforms, and the
+   canvas follows it). Its round key is the way in. */
+.home-stage .orb-frame {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--bar) + var(--pin) * var(--orb-at));
+  width: var(--orb);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.home-stage .orb-key {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-stage .orb-key:disabled {
+  opacity: 1;
+  pointer-events: none;
+}
+.home-stage .orb-key:focus-visible {
+  outline: 1.5px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+/* While the orb holds a mark's form it is not a way in: a tap on the rings is a reader's tap. */
+.home-stage.is-form .orb-key {
+  pointer-events: none;
+}
+/* The hero's line of light runs behind the orb: it sits under the stage and fades with the hero.
+   It fades out toward both ends, so it is a horizon, not a rule. */
+.hero-rule {
+  position: absolute;
+  inset: calc(var(--pin) * var(--rule)) 0 auto;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.34) 18%,
+    rgba(255, 255, 255, 0.34) 82%,
+    rgba(255, 255, 255, 0)
+  );
+}
+
+/* ---------- Hero ---------- */
+.studio-hero {
+  position: relative;
+  z-index: 2;
+  height: var(--pin);
+  margin-top: calc(-1 * var(--pin));
+  /* The words sit in the open, on no panel: the kicker above the headline at the top left, the
+     lead at the right with its foot on the headline's, the marks' chips over the note at the foot
+     left and the keys at the foot right, with the orb between. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(16px, 1fr) auto auto;
+  grid-template-areas:
+    'kicker .'
+    'copy lead'
+    '. .'
+    'tags actions'
+    'note actions';
+  column-gap: 32px;
+  padding: 0 var(--gutter) var(--space-4);
+  text-align: left;
+  pointer-events: none;
+}
+.studio-hero button {
+  pointer-events: auto;
+}
+/* Words that have faded out let the pointer through, so nothing unseen can be pressed; a key
+   reached from the keyboard shows itself wherever the page stands. The story's steps hold no
+   keys, so nothing below the fold can take focus while the page rests on the hero. */
+.studio-hero.is-gone button {
+  pointer-events: none;
+}
+.studio-hero:has(:focus-visible),
+.story-step:has(:focus-visible) {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.studio-hero:has(:focus-visible) :is(.lead, .hero-actions) {
+  translate: none !important;
+}
+.hero-copy {
+  grid-area: copy;
+  align-self: start;
+}
+.studio-hero h1 {
+  font-family: var(--display);
+  font-size: clamp(52px, 4.9vw, 88px);
+  font-weight: var(--display-weight);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.studio-hero h1 em {
+  font-weight: inherit;
+  color: var(--white);
+}
+/* The kicker: a small uppercase line above the headline, in the chips' voice, white in the open
+   with the deep shade under it. It carries the hero's top space, so the headline keeps the place
+   it had with the space on it (clamp(24px, 6svh, 64px)): the kicker's 16 px line and the 14 px
+   under it come out of the space, down to 16 px above it on a short window. */
+.hero-kicker {
+  grid-area: kicker;
+  align-self: start;
+  padding: clamp(16px, 6svh - 30px, 34px) 0 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--white);
+  text-shadow: var(--open-shadow);
+}
+/* The note sits under the chips at the foot left, with the deep shade under it; one line of it is
+   reserved before /api/status answers, so the chips above it do not move when the status comes
+   (motion.css reserves 2.4 em, neither one line nor two). */
+.studio-hero .availability-note {
+  grid-area: note;
+  align-self: end;
+  min-height: 1.5em;
+  max-width: 440px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-shadow: var(--open-shadow);
+}
+/* With nothing to say (signed out), the note takes no room, so the chips sit on the keys' line. */
+.studio-hero .availability-note:empty {
+  min-height: 0;
+  margin-top: 0;
+}
+/* The lead in the open at the right, its foot on the headline's: three large light lines in the
+   headline's face, the promise one weight heavier. At 24 px it is large type, so white on the
+   blue (3.48 : 1) is enough without a shade. */
+.studio-hero .lead {
+  grid-area: lead;
+  justify-self: end;
+  align-self: end;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 350;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-align: left;
+  color: var(--white);
+  animation: rise-soft 0.9s var(--ease-out) 0.5s both;
+}
+.hero-promise {
+  color: var(--white);
+  font-weight: 500;
+}
+/* The lead's second line breaks in two only on a phone (below). */
+.lead-break {
+  display: none;
+}
+/* The four marks as one row of small chips of white frost in the accent's ink, the story's index
+   chip (.story-index) in the hero's voice, on the keys' line at the foot left. */
+.hero-tags {
+  grid-area: tags;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  animation: rise-soft 0.9s var(--ease-out) 0.7s both;
+}
+.hero-tags span {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 28px;
+  /* The tracking after the last letter is made up on the left, so the word sits centred. */
+  padding: 0 11px 0 calc(11px + 0.14em);
+  border-radius: var(--radius-key);
+  background: rgba(252, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 14px -6px rgba(3, 44, 82, 0.5);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--pink-ink);
+}
+/* One chip at a time lights, in turn, slowly: a pink glow (a layer of its own, so only its
+   opacity moves) and a 2 px lift, each held a couple of seconds, round the four in sixteen; it
+   starts once the chips have risen in, and rests while the hero is out of sight. Off with
+   reduced motion. */
+.hero-tags span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 0 0 1px rgba(216, 57, 149, 0.4),
+    0 6px 18px -4px rgba(216, 57, 149, 0.65);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes chip-lift {
+  0%,
+  19%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  4%,
+  14% {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+@keyframes chip-glow {
+  0%,
+  19%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  14% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-tags span {
+    animation: chip-lift 16s linear infinite both;
+    animation-delay: calc(2s + (var(--chip) - 1) * 4s);
+  }
+  .hero-tags span::after {
+    animation: chip-glow 16s linear infinite both;
+    animation-delay: inherit;
+  }
+  .hero-tags span:nth-child(1) {
+    --chip: 1;
+  }
+  .hero-tags span:nth-child(2) {
+    --chip: 2;
+  }
+  .hero-tags span:nth-child(3) {
+    --chip: 3;
+  }
+  .hero-tags span:nth-child(4) {
+    --chip: 4;
+  }
+  .studio-hero.is-gone .hero-tags span,
+  .studio-hero.is-gone .hero-tags span::after {
+    animation-play-state: paused;
+  }
+}
+/* The keys at the foot right: the call to action first, then the small capsule to the example. */
+.studio-hero .hero-actions {
+  grid-area: actions;
+  justify-self: end;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: rise-soft 0.9s var(--ease-out) 0.6s both;
+}
+
+/* ---------- Keys ---------- */
+/* "Watch an example": a capsule of white frost in deep-blue ink, its play mark in a round sky-blue
+   well. */
+.preview-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 24px 0 8px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--key-frost);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-deep);
+  white-space: nowrap;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.4s var(--ease-out),
+    transform 0.5s var(--ease-spring);
+}
+.preview-play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sky-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  color: var(--white);
+  transition:
+    background 0.3s,
+    transform 0.45s var(--ease-spring);
+}
+.preview-play svg {
+  margin-left: 2px;
+  fill: currentColor;
+}
+/* The light, not only the colour, answers the pointer: the edge brightens all round, the top
+   catches more and the well lights up. */
+@media (hover: hover) {
+  .preview-link:hover {
+    background: var(--frost-hover);
+    border-color: #fff;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 1px 2px rgba(3, 50, 84, 0.2),
+      0 14px 30px -14px rgba(3, 44, 82, 0.6);
+  }
+  .preview-link:hover .preview-play {
+    background: var(--sky-deep);
+    transform: scale(1.06);
+  }
+}
+.preview-link:active {
+  transform: scale(0.97);
+  transition-duration: 0.12s;
+}
+/* In the hero it is the small key beside the call to action: a 44 px capsule of the same frost
+   with its play mark small and plain in the ink, no well. */
+.studio-hero .preview-link {
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 16px;
+  font-size: 13px;
+}
+.studio-hero .preview-play {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-deep);
+}
+.studio-hero .preview-play svg {
+  margin-left: 0;
+}
+@media (hover: hover) {
+  .studio-hero .preview-link:hover .preview-play {
+    background: none;
+    transform: none;
+  }
+}
+.home-track :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+/* The call to action: the brightest thing after the orb, a solid white capsule with its label in
+   sky blue and its microphone in a round hot-pink well, the accent. One button, so it is one target
+   and one name; the label and the well are its parts (the well is hidden from screen readers). */
+.home-track .primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 56px;
+  min-width: 0;
+  padding: 0 6px 0 28px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.start-label {
+  flex: 1 1 auto;
+  text-align: left;
+}
+.studio-hero .start-button {
+  min-width: 284px;
+}
+.start-cell {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--pink);
+  color: var(--white);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 2px 8px rgba(216, 57, 149, 0.35);
+  transition:
+    background 0.3s,
+    transform 0.45s var(--ease-spring);
+}
+.start-cell svg {
+  margin: 0;
+  transition: transform 0.4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .home-track .primary-button:hover:not(:disabled) .start-cell {
+    background: #c42e86;
+  }
+  .home-track .primary-button:hover:not(:disabled) .start-cell svg {
+    transform: scale(1.12);
+  }
+}
+.home-track .primary-button:disabled .start-cell {
+  background: rgba(252, 255, 255, 0.16);
+  color: rgba(252, 255, 255, 0.8);
+  box-shadow: none;
+}
+
+/* ---------- The scroll story: one pinned layer of words over the orb's forms ---------- */
+.conversation-promise {
+  position: relative;
+  z-index: 2;
+  height: calc(var(--pin) + var(--steps) * var(--unit));
+  text-align: center;
+  pointer-events: none;
+}
+.story-pin {
+  position: sticky;
+  top: var(--bar);
+  height: var(--pin);
+}
+/* The story snaps to its holds. While the home page is shown (Home.tsx puts .snap-story on <html>
+   once the story is measured, and takes it off when the page goes) the page's own scroll is a snap
+   container: a stop in the middle of a flight settles on the hold before or after it, so the orb is
+   never left half formed. The bar is kept out of the snapport with scroll padding, so an anchor at
+   (k + 0.5) story units from the section's top rests the page exactly at that hold's centre, where
+   Home.tsx holds the form. The top of the page, the starting points, the end band and the footer
+   are snap areas of their own, so the page still rests at its top and its foot, and a section
+   taller than the view (the starting points, a long hero on a phone) lets the page rest anywhere
+   inside it. The anchors stop a hard flick one hold at a time. Padding on the root rather than
+   margins on the areas: Chromium shortens a tall area's free range by a neighbour's margin, which
+   on a phone left the privacy key cut off at the foot of the starting points. */
+html.snap-story {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--bar);
+}
+.snap-story .hero-anchor,
+.snap-story .home-panels,
+.snap-story .home-end,
+.snap-story footer {
+  scroll-snap-align: start;
+}
+/* The top of the page is a box the scroll loop never moves (Home.tsx puts it first in the track,
+   whose top is the hero's own before it is lifted). A snap area is the transformed box, and on a
+   wide screen Home.tsx translates the hero down as the page scrolls past it, so with the hero as
+   the area every return to the top rested where the lifted hero stood, hundreds of pixels down,
+   with its words half faded and the orb mid-flight. On a phone the hero is never lifted and may be
+   taller than the view, so there it stays an area, and the page can rest anywhere inside it. */
+.hero-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+}
+@media (max-width: 760px) {
+  .snap-story .studio-hero {
+    scroll-snap-align: start;
+  }
+}
+/* A message above the hero (App.tsx: a notice, or the alert after a call that failed to start) is
+   a snap area too. Without one the page could never rest at its top while a message showed, and
+   the hero's own snap pulled the message out of sight above the bar. The alert's top margin is kept
+   out of its snap position, so it rests exactly at the page's top, as a notice does. */
+.snap-story .notice,
+.snap-story .error-message {
+  scroll-snap-align: start;
+}
+.snap-story .error-message {
+  scroll-margin-top: 20px;
+}
+.story-anchor {
+  position: absolute;
+  top: calc((var(--k) + 0.5) * var(--unit));
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.promise-marks {
+  display: contents;
+}
+/* Each step's words: a large thin heading above the form and its line under it. Home.tsx fades
+   and lifts one step out and the next in at each boundary. No will-change: a step spans the
+   view, and six such layers would cost far more to keep than repainting a few lines of text. */
+.story-step {
+  position: absolute;
+  inset: 0;
+  padding: clamp(24px, 5svh, 56px) var(--gutter) 0;
+}
+.story-step h2,
+.story-open > p {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 auto;
+  font-family: var(--display);
+  font-size: clamp(52px, 5.4vw, 88px);
+  font-weight: var(--display-weight);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.story-open > p {
+  display: block;
+}
+/* A mark's heading is set light: the page's headlines after the hero are all weight 300. */
+.story-step h2 {
+  font-weight: 300;
+}
+/* The second line is set lighter, not dimmer: dimmed white would lose its contrast on the blue. */
+.story-open em {
+  font-style: normal;
+  font-weight: 300;
+  color: var(--white);
+}
+.story-step b {
+  font-weight: inherit;
+}
+.story-plain h2 > span:last-child {
+  max-width: 11em;
+}
+/* The step's number, in a small round-ended chip of solid white, in the deep-blue ink. */
+.story-index {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-key);
+  background: var(--white);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 14px -6px rgba(3, 44, 82, 0.5);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: var(--ink-deep);
+}
+/* A mark's line sits under its form, which the orb draws in the middle band of its square, on a
+   small capsule of white frost in deep-blue ink, so its small type keeps its contrast. */
+.story-step > h2 + p {
+  position: absolute;
+  inset: calc(var(--orb-y) + var(--orb) * (var(--line-at) + var(--story-drop))) var(--gutter) auto;
+  width: fit-content;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 9px 18px 10px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--key-frost);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-deep);
+}
+/* The close: the orb whole again, the promise above it and the numbers under it. It holds no
+   key: "Watch an example" is offered in the hero and in the end band only. */
+.story-close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.story-close > .promise-note {
+  max-width: 13em;
+  font-family: var(--display);
+  font-size: clamp(32px, 4.2vw, 64px);
+  font-weight: 300;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+
+/* The marks' progress: a rounded pill per form, the lit one hot pink, travelling with each
+   flight; the pills it has passed are white, the ones ahead dim (Home.tsx marks them). */
+.story-progress {
+  position: absolute;
+  inset: auto 0 clamp(24px, 6svh, 56px);
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+}
+.story-progress i,
+.story-progress b {
+  width: 32px;
+  height: 4px;
+  border-radius: var(--radius-key);
+  background: rgba(252, 255, 255, 0.35);
+  transition: background 0.4s var(--ease-out);
+}
+.story-progress i.is-passed {
+  background: var(--white);
+}
+.story-progress b {
+  position: absolute;
+  left: calc(50% - (var(--steps) - 2) * 20px + 4px);
+  background: var(--pink);
+  box-shadow: 0 0 12px rgba(216, 57, 149, 0.6);
+}
+
+/* The numbers: true facts in one quiet row in the open, no boxes: a big light numeral over a
+   small-caps label, the label with a soft deep-blue shadow so its small type keeps its contrast
+   over the light. */
+.home-stats {
+  position: absolute;
+  inset: auto var(--gutter) var(--space-5);
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-3);
+  max-width: 1120px;
+  margin: 0 auto;
+  text-align: left;
+}
+.home-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.home-stats dd {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(40px, 4.4vw, 64px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--white);
+}
+.home-stats dt {
+  max-width: 12em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+
+/* ---------- Starting points and the privacy line, in the open on the same ground ---------- */
+.home-panels {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--gutter) var(--space-4);
+}
+.starting-points {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 1120px;
+  text-align: center;
+}
+.starting-points h2 {
+  font-family: var(--display);
+  font-size: clamp(40px, 4.8vw, 72px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+/* The hint under the heading is small, so it carries a soft deep-blue shadow over the open
+   ground, as every small line in the open does. */
+.section-hint {
+  max-width: 420px;
+  margin: var(--space-2) auto 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+/* The starting points: three rounded cards of white frost in deep-blue ink, the only cards on
+   the page, in one row. Each holds its number top left, its title and line at the foot, and a
+   round sign at the foot's right that turns from a plus into a tick. */
+.prompt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  margin-top: var(--space-5);
+  text-align: left;
+}
+.home-panels .prompt-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: auto minmax(40px, 1fr) auto;
+  align-items: end;
+  gap: 0 var(--space-2);
+  width: 100%;
+  min-height: 220px;
+  padding: var(--space-3);
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-panel);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: var(--home-frost);
+  color: var(--ink-deep);
+  text-align: left;
+  transform: none;
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    box-shadow 0.4s var(--ease-out);
+}
+.home-panels .prompt-card::before {
+  display: none;
+}
+.home-panels .prompt-card > div {
+  grid-column: 1;
+  grid-row: 3;
+}
+/* Hovered, a card lifts its light: the frost whitens, the edge brightens and its sign fills. */
+@media (hover: hover) {
+  .home-panels .prompt-card:hover {
+    transform: none;
+    background: var(--frost-hover);
+    border-color: #fff;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 1px 2px rgba(3, 50, 84, 0.2),
+      0 18px 36px -20px rgba(3, 44, 82, 0.6);
+  }
+  .home-panels .prompt-card:hover .prompt-pick {
+    border-color: var(--sky-ink);
+    background: var(--sky-ink);
+    color: var(--white);
+  }
+}
+.home-panels .prompt-card:active {
+  transform: none;
+  background: var(--frost-hover);
+}
+/* The chosen card is the accent: a hot-pink edge (a gradient border under the frost) with a
+   little of its light round it, and its sign a hot-pink well with a tick. */
+.home-panels .prompt-card.chosen {
+  border-color: transparent;
+  background:
+    linear-gradient(180deg, rgba(252, 255, 255, 0.94), rgba(242, 251, 254, 0.9)) padding-box,
+    linear-gradient(120deg, var(--pink), #f07dbe) border-box;
+  box-shadow:
+    0 0 0 1px rgba(216, 57, 149, 0.25),
+    0 8px 28px -12px rgba(216, 57, 149, 0.6);
+}
+.prompt-index {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(4, 64, 93, 0.66);
+}
+.home-panels .prompt-card h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(22px, 1.8vw, 26px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-transform: none;
+  color: var(--ink-deep);
+}
+.home-panels .prompt-card p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: rgba(4, 64, 93, 0.78);
+}
+.prompt-pick {
+  display: grid;
+  place-items: center;
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(4, 64, 93, 0.3);
+  border-radius: 50%;
+  background: rgba(252, 255, 255, 0.5);
+  box-shadow: none;
+  color: var(--ink-deep);
+  transition:
+    background 0.3s,
+    border-color 0.3s,
+    color 0.3s;
+}
+/* An open card shows a plus: the close cross, turned an eighth. */
+.prompt-card:not(.chosen) .prompt-pick svg {
+  rotate: 45deg;
+}
+.prompt-card.chosen .prompt-pick {
+  border-color: var(--pink);
+  background: var(--pink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 2px 10px rgba(216, 57, 149, 0.45);
+  color: var(--white);
+}
+/* The deck's key: a capsule of white frost under the panel. */
+.home-panels .deal-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: var(--space-3) auto 0;
+  padding: 0 24px 0 18px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--key-frost);
+  color: var(--ink-deep);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  .home-panels .deal-button:hover {
+    background: var(--frost-hover);
+    border-color: #fff;
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 12px 28px -14px rgba(3, 44, 82, 0.6);
+    color: var(--ink-deep);
+  }
+}
+/* The opening line, or the dealt challenge, in the open under the cards (the cards are the only
+   cards on the page): its label on a small chip of white in the accent's ink (a dealt
+   challenge's in sky ink), the line large and light in white, and the way to begin with it. */
+.home-panels .starter,
+.home-panels .starter.is-dealt {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 760px;
+  margin: var(--space-5) auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-align: center;
+  animation: rise-soft 0.5s var(--ease-out) both;
+}
+.home-panels .starter > span {
+  display: inline-grid;
+  place-items: center;
+  height: 26px;
+  padding: 0 10px 0 calc(10px + 0.14em);
+  border-radius: var(--radius-key);
+  background: rgba(252, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 14px -6px rgba(3, 44, 82, 0.5);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--pink-ink);
+}
+.home-panels .starter.is-dealt > span {
+  color: var(--sky-ink);
+}
+.home-panels .starter > h3 {
+  margin: -4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+.home-panels .starter p {
+  font-family: var(--display);
+  font-size: clamp(26px, 2.8vw, 36px);
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--white);
+}
+.home-panels .starter .primary-button {
+  margin-top: var(--space-1);
+  min-width: 248px;
+}
+
+/* The privacy line: one small quiet line in the open with a tiny lock, and its key, a small
+   capsule of white frost, next to it. */
+.home-panels .quiet-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  width: 100%;
+  max-width: 1040px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+  color: var(--white);
+}
+.quiet-facts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+.quiet-facts svg {
+  flex: none;
+  filter: drop-shadow(0 1px 2px rgba(3, 44, 82, 0.5));
+}
+.home-panels .quiet-note button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  margin: 0;
+  padding: 0 16px 0 20px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--key-frost);
+  color: var(--ink-deep);
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+@media (hover: hover) {
+  .home-panels .quiet-note button:hover {
+    background: var(--frost-hover);
+    border-color: #fff;
+  }
+}
+
+/* ---------- The close: the pink glow at the foot and the orb, which is the way in ---------- */
+/* The heading and its keys stand at the top of the band; the orb rises under them out of the
+   footer's edge (Home.tsx places it). */
+.home-end {
+  position: relative;
+  z-index: 2;
+  height: var(--pin);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  /* Room at the top for the bar and the footer's lift, so at the foot of the page the heading
+     still stands clear under the bar. */
+  padding: calc(var(--bar) + var(--gutter) + 56px) var(--gutter) 0;
+  text-align: center;
+  pointer-events: none;
+}
+/* Both lines light, like every headline after the hero. */
+.home-end h2 {
+  font-family: var(--display);
+  font-size: clamp(48px, 5.4vw, 88px);
+  font-weight: 300;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.home-end h2 em {
+  font-style: normal;
+  font-weight: 300;
+  color: var(--white);
+}
+.end-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+/* The page ends on the hero's key: the white capsule with its microphone in a round hot-pink well.
+   It points at the orb rising under it, which is the way in, and presses it. */
+.end-caption {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  height: 56px;
+  padding: 0 6px 0 28px;
+  border: 1px solid #fff;
+  border-radius: var(--radius-key);
+  background: linear-gradient(180deg, #fff, #f4fbfe);
+  box-shadow: var(--lit-shadow);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sky-ink);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: box-shadow 0.4s var(--ease-out);
+}
+@media (hover: hover) {
+  .end-caption:hover {
+    box-shadow: var(--lit-shadow-hover);
+  }
+}
+.home-end .preview-link {
+  pointer-events: auto;
+}
+/* The footer is a capsule of white frost in deep-blue ink across the foot, the orb rising from
+   behind it: its top edge is the horizon, where the orb's light sinks into the frost. */
+.is-home footer {
+  position: relative;
+  z-index: 2;
+  margin: 0 calc(50% - 50cqw + var(--gutter)) var(--gutter);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  min-height: 56px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--home-glass-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: var(--key-frost);
+  color: var(--ink-deep);
+  letter-spacing: 0;
+  opacity: 1;
+}
+/* Where the orb sits behind it, the frost takes a little of its light at the top edge in the
+   middle: a little pink. */
+.is-home footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(30% 90% at 52% 0%, rgba(216, 57, 149, 0.1), transparent 70%);
+  pointer-events: none;
+}
+.is-home footer > span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-deep);
+}
+.is-home footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.is-home footer button,
+.is-home footer a {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-key);
+  color: rgba(4, 64, 93, 0.82);
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+@media (hover: hover) {
+  .is-home footer button:hover,
+  .is-home footer a:hover {
+    background: rgba(4, 64, 93, 0.08);
+    color: var(--ink-deep);
+  }
+}
+
+/* ---------- Phones: their own composition ---------- */
+@media (max-width: 760px) {
+  /* The bar is an inset capsule below the status bar (the iOS app draws under it). */
+  :root {
+    --bar: calc(72px + env(safe-area-inset-top, 0px));
+  }
+  /* The story's forms sit in the middle of the view, their lines close under them. The hero's
+     rule is the wide screen's: here the copy row ends at the orb's foot (below). */
+  .is-home {
+    --orb: min(100vw, 520px, 64svh);
+    --orb-at: 0.46;
+    --unit: 120svh;
+    /* In the hero the orb sits at the stage's centre; a tall view lifts it (below), so the words
+       under it, the key and the example capsule fit the first view. */
+    --hero-drop: 0;
+    --story-drop: 0.02;
+    --line-at: 0.3;
+    --gutter: 16px;
+  }
+  .is-home .topbar {
+    --bar-inset: 12px;
+  }
+  .studio-hero {
+    height: auto;
+    min-height: var(--pin);
+    grid-template-columns: minmax(0, 1fr);
+    /* The copy row ends at the orb's foot: the square's centre sits at --orb-at of the view,
+       lifted by --hero-drop of the square, and the orb's foot 0.242 of the square under it
+       (ORB_SQUARE in Orb.tsx: its centre 0.442 and its radius 0.3 of the side). The captions
+       start a little under it, in the open. The rows keep to their own heights: a box taller
+       than its words (the view, at least) leaves its slack at the foot, so the steps between the
+       words are the same on every phone. */
+    grid-template-rows:
+      calc(var(--pin) * var(--orb-at) + var(--orb) * (0.242 + var(--hero-drop)))
+      auto auto auto auto;
+    grid-template-areas: 'copy' 'lead' 'tags' 'note' 'actions';
+    align-content: start;
+    /* How deep the pool under the captions is (below). */
+    --hero-pool: 0.34;
+    /* No padding under the capsule: the hero's box is a snap area (below), and where the key and
+       the capsule fit the view the box must not outgrow it, or the page would rest at its foot. */
+    padding-bottom: 0;
+  }
+  .hero-copy {
+    padding-top: 24px;
+  }
+  .studio-hero h1 {
+    font-size: clamp(38px, 11.4vw, 60px);
+  }
+  /* The kicker and the line of light are the wide screen's: under the orb the lead's first line
+     speaks as a statement, and a line at the rule's height would cross the orb. */
+  .hero-kicker,
+  .hero-rule {
+    display: none;
+  }
+  /* The captions sit in the open, on a very soft pool of the deep blue with no edge anywhere: a
+     tint of --hero-pool over the captions, wider than the screen (the ellipse's plateau reaches
+     past both sides, so the ends of the left-aligned lines keep all of it), feathered by a mask
+     along its box, which starts 78 px above the orb's foot and ends at the key's foot: nothing
+     over the first 96 px, so the tint comes in behind the orb's lowest dots and is whole by the
+     statement's first line, and nothing again over the last 80 px, from the note's foot down
+     behind the opaque key, so the fade is slow (under half a percent of alpha per pixel) and the
+     key covers most of it. The ellipse's own stops fall outside the box, so no gradient edge of
+     its own lies inside it. The 17 px lines and the note were measured over the moving light with
+     it. */
+  .studio-hero::before {
+    content: '';
+    grid-row: 2 / 5;
+    grid-column: 1;
+    justify-self: stretch;
+    align-self: stretch;
+    z-index: -1;
+    margin: -78px calc(-1 * var(--gutter)) -80px;
+    background: radial-gradient(
+      ellipse 110% 62% at 50% 50%,
+      rgba(2, 52, 88, var(--hero-pool)),
+      rgba(2, 52, 88, var(--hero-pool)) 82%,
+      rgba(2, 52, 88, 0)
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 96px,
+      #000 calc(100% - 80px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 96px,
+      #000 calc(100% - 80px),
+      transparent 100%
+    );
+  }
+  /* The lead in the open: its first line a statement in the headline's face and weight, 14 px
+     under the orb's foot, then its two supporting sentences at 17 px, a little heavier than
+     body text so the strokes hold over the light, on a short measure. */
+  .studio-hero .lead {
+    justify-self: start;
+    align-self: start;
+    max-width: 100%;
+    margin: 14px 0 0;
+    font-size: 17px;
+    font-weight: 450;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  /* The statement breaks before "out loud." on every phone: its measure, in its own em, holds
+     the first line (10 em) and not one word more (11.6 em), whatever the font size (30 px at
+     390, 33 at 430, 28 on a 320 px screen, where the first line still fits whole). Its weight is
+     the headline's token (460), the face's weight on this page. */
+  .lead-open {
+    display: block;
+    max-width: 10.8em;
+    margin-bottom: 8px;
+    font-size: clamp(28px, 7.7vw, 34px);
+    font-weight: var(--display-weight);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--white);
+  }
+  .lead-open br {
+    display: none;
+  }
+  /* The supporting sentences on a short measure: 23 ch (219 px) holds the promise whole (216 px)
+     and not the first sentence (309 px), which breaks where it is written, after "questions", so
+     no line ends in one word on any phone. The measure never outgrows the column, so at a large
+     text size the promise wraps instead of running past the screen's edge. */
+  .lead-rest {
+    display: block;
+    max-width: min(23ch, 100%);
+  }
+  .lead-break {
+    display: inline;
+  }
+  .hero-promise {
+    font-weight: 550;
+  }
+  /* The chips a size smaller than the wide screen's, 8 px apart (6 on a narrow phone, below); on
+     the narrowest phones they wrap to two rows. */
+  .hero-tags {
+    margin: 12px 0 0;
+    gap: 8px;
+  }
+  .hero-tags span {
+    height: 26px;
+    /* The four chips take 329 px, one row on a 390 px phone (323 at the narrow gap, one row at
+       360). */
+    padding: 0 9px 0 calc(9px + 0.14em);
+    font-size: 11px;
+  }
+  /* The note is small and quiet, so a soft deep-blue shadow holds it over the light with the
+     pool. One line is reserved for it before /api/status answers (motion.css reserves 2.4 em,
+     which at 13 px is one line and a half: neither one line nor two), so the key does not move
+     when the status comes. */
+  .studio-hero .availability-note {
+    align-self: start;
+    max-width: none;
+    margin-top: 10px;
+    text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+  }
+  .studio-hero .hero-actions {
+    justify-self: stretch;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 24px;
+  }
+  /* On a phone the call to action spans the column with its label centred; the example is a
+     quiet link under it. */
+  .studio-hero .start-button {
+    min-width: 0;
+    padding-left: 56px;
+  }
+  .studio-hero .start-label {
+    text-align: center;
+  }
+  /* "Watch an example" is the same small capsule of white frost, centred under the key. */
+  .studio-hero .preview-link {
+    align-self: center;
+    margin-top: 10px;
+  }
+  .story-step h2,
+  .story-open > p,
+  .home-end h2 {
+    font-size: clamp(40px, 11vw, 60px);
+  }
+  .home-end {
+    padding-top: calc(var(--bar) + 120px);
+    gap: var(--space-3);
+  }
+  .story-step > h2 + p {
+    font-size: 14px;
+  }
+  /* The marks' progress sits just under the mark's card. */
+  .story-progress {
+    inset: calc(var(--orb-y) + var(--orb) * (var(--line-at) + var(--story-drop)) + 64px) 0 auto;
+  }
+  .story-close > .promise-note {
+    font-size: clamp(30px, 8vw, 36px);
+    max-width: 11em;
+  }
+  /* The numbers wrap to two rows of two at the foot of the close, still in the open. */
+  .home-stats {
+    inset: auto var(--gutter) var(--space-3);
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+    gap: var(--space-2) var(--space-3);
+  }
+  .home-stats > div {
+    gap: 6px;
+  }
+  .home-stats dd {
+    font-size: 36px;
+  }
+  .home-stats dt {
+    line-height: 1.4;
+  }
+  .home-panels {
+    gap: var(--space-8);
+    padding: var(--space-10) var(--gutter) var(--space-4);
+  }
+  /* The cards stack, shallower, with the phone's panel radius. */
+  .prompt-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: var(--space-4);
+  }
+  .home-panels .prompt-card {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-rows: auto minmax(24px, 1fr) auto;
+    min-height: 150px;
+    padding: 20px;
+    border-radius: 28px;
+  }
+  .home-panels .prompt-card h3 {
+    font-size: 22px;
+  }
+  .prompt-pick {
+    width: 36px;
+    height: 36px;
+  }
+  .home-panels .starter,
+  .home-panels .starter.is-dealt {
+    margin-top: var(--space-4);
+  }
+  .home-panels .starter .primary-button {
+    width: 100%;
+    min-width: 0;
+  }
+  .home-panels .quiet-note {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .quiet-facts {
+    max-width: 320px;
+    text-align: left;
+  }
+  /* The end band's keys stack: the white key across the column (up to 420 px), its label at the
+     left and its well at the right, and the example capsule centred under it. */
+  .end-foot {
+    flex-direction: column;
+    align-self: stretch;
+    gap: 10px;
+  }
+  .end-caption {
+    width: 100%;
+    max-width: 420px;
+  }
+  .home-end .preview-link {
+    align-self: center;
+    min-height: 44px;
+    padding: 0 18px 0 6px;
+    font-size: 13px;
+  }
+  .home-end .preview-play {
+    width: 32px;
+    height: 32px;
+  }
+  .is-home footer {
+    margin: 0 calc(50% - 50cqw + var(--gutter)) var(--gutter);
+    padding: var(--space-2) var(--space-2);
+    gap: var(--space-1);
+    border-radius: 28px;
+  }
+  .is-home footer > div {
+    justify-content: center;
+  }
+  .is-home footer button,
+  .is-home footer a {
+    padding: 0 10px;
+  }
+}
+/* The orb's place in the hero follows the view's height, not only its width, since a phone's
+   browser takes a strip of it: in a tall view (an 844 px iPhone, or the installed app, whose view
+   is the whole screen) the square is lifted 8 % of its side above the stage's centre, so the
+   words under it, the key and the capsule fit the first view; in a view between 741 and 799 px
+   (a phone's browser on a tall screen) it is lifted half that and set a little higher, and the
+   steps round the statement and the note tighten by 2 px; a shorter view budgets from the top
+   (below). In every case the orb's body starts at least 12 px under the headline's foot, where
+   the one lift at every height put it over "Expect pushback." on every iPhone in Safari. */
+@media (max-width: 760px) and (min-height: 800px) {
+  .is-home {
+    --hero-drop: -0.08;
+  }
+}
+@media (max-width: 760px) and (min-height: 741px) and (max-height: 799px) {
+  .is-home {
+    --hero-drop: -0.04;
+    --orb-at: 0.45;
+  }
+  .lead-open {
+    margin-bottom: 6px;
+  }
+  .studio-hero .availability-note {
+    margin-top: 8px;
+  }
+}
+/* A narrow phone keeps the orb at the stage's centre (the lift above would put it too close to
+   the headline on a 320 px screen), sets the chips 6 px apart, so the four stay on one row down
+   to 360 px, and takes the lines a little closer and the note 8 px under the chips, so the key
+   ends 5 px above the foot of a 360 by 780 view. */
+@media (max-width: 380px) {
+  .is-home {
+    --hero-drop: 0;
+  }
+  .studio-hero .lead {
+    line-height: 1.25;
+  }
+  .hero-tags {
+    gap: 6px;
+  }
+  .studio-hero .availability-note {
+    margin-top: 8px;
+  }
+}
+/* A short view (a phone's browser with its bars: 393 by 660 on an iPhone 14 Pro in Safari, 430 by
+   739, 375 by 667, 360 by 640) is budgeted from the top down, so the key still ends in the first
+   view: the orb's square is at most 46 % of the view's height (44 under 650 px), its centre at
+   42 % of the view, the statement at 26 px, the lines a little closer, and every step under the
+   orb 2 to 8 px shorter. The key's foot lands at 649 of 659, 652 of 664, 692 of 739 and 650 of
+   660, with the headline at least 25 px clear of the orb's body. */
+@media (max-width: 760px) and (max-height: 740px) {
+  .is-home {
+    --hero-drop: 0;
+    --orb: min(100vw, 520px, 46svh);
+    --orb-at: 0.42;
+  }
+  .lead-open {
+    margin-bottom: 6px;
+    font-size: 26px;
+  }
+  .studio-hero .lead {
+    margin-top: 12px;
+    line-height: 1.2;
+  }
+  .hero-tags {
+    margin-top: 8px;
+  }
+  .studio-hero .availability-note {
+    margin-top: 6px;
+  }
+  .studio-hero .hero-actions {
+    margin-top: 16px;
+  }
+}
+/* A narrow phone's headline sits lower in its view (the text wraps the same, but the orb, as wide
+   as the screen, is not smaller with it), so there the square is 44 % of the height, which keeps
+   the headline 27 px clear of the body at 360 by 660, as it was. Under 650 px (360 by 640) the
+   square is 40 %, and the key still ends in the view. */
+@media (max-width: 380px) and (max-height: 740px) {
+  .is-home {
+    --orb: min(100vw, 520px, 44svh);
+  }
+}
+@media (max-width: 760px) and (max-height: 650px) {
+  .is-home {
+    --orb: min(100vw, 520px, 40svh);
+  }
+}
+@media (max-width: 360px) {
+  .is-home {
+    --gutter: 16px;
+  }
+  .home-track .primary-button {
+    gap: 16px;
+  }
+  .is-home .studio-nav button {
+    padding: 0 12px;
+  }
+}
+/* A short desktop window gives the story's words a little less room. */
+@media (min-width: 761px) and (max-height: 760px) {
+  .is-home {
+    --orb: min(76svh, 52vw);
+  }
+  .story-step h2,
+  .story-open > p,
+  .home-end h2 {
+    font-size: clamp(44px, 4.6vw, 72px);
+  }
+  .story-close > .promise-note {
+    font-size: clamp(30px, 3.6vw, 52px);
+  }
+  .home-stats dd {
+    font-size: clamp(36px, 3.6vw, 52px);
+  }
+}
+
+/* ---------- Preferences ---------- */
+/* Without a backdrop filter, or with reduced transparency, the glass turns solid: the same
+   shapes, edges and shadows over a near-opaque body (the deep blue under words, white under the
+   keys). Increased contrast also gives every surface a clear edge. */
+/* A device that can't keep time stops frosting (theme.css); its glass takes more body. While the
+   frost waits for the orb's first measure, the panels take the same body, the keys keep theirs. */
+:root[data-frost='off'] .is-home,
+:root[data-frost='wait'] .is-home {
+  --home-frost: none;
+  --home-glass: var(--glass-sheen), var(--glass-tint-solid);
+}
+:root[data-frost='off'] .is-home {
+  --home-glass-key: linear-gradient(180deg, rgba(252, 255, 255, 0.95), rgba(240, 250, 254, 0.92));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .is-home {
+    --home-glass: var(--glass-sheen), rgba(2, 52, 88, 0.8);
+    --home-glass-key: linear-gradient(180deg, rgba(252, 255, 255, 0.96), rgba(240, 250, 254, 0.94));
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .is-home {
+    --home-glass: linear-gradient(rgb(4, 74, 112), rgb(3, 66, 102));
+    --home-glass-key: linear-gradient(#fff, #f4fbfe);
+    --home-frost: none;
+  }
+  .is-home .topbar,
+  .preview-link,
+  .story-step > h2 + p,
+  .home-panels .prompt-card,
+  .home-panels .deal-button,
+  .home-panels .quiet-note button,
+  .is-home footer {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .is-home {
+    --home-glass: linear-gradient(rgb(3, 52, 86), rgb(2, 44, 76));
+    --home-glass-key: linear-gradient(#fff, #fff);
+  }
+  .is-home .topbar,
+  .preview-link,
+  .story-step > h2 + p,
+  .home-panels .prompt-card,
+  .home-panels .deal-button,
+  .home-panels .quiet-note button,
+  .is-home footer {
+    border-color: rgba(255, 255, 255, 0.85);
+  }
+  /* The small words on the frost cards take the full deep-blue ink. */
+  .home-panels .prompt-card p,
+  .prompt-index,
+  .is-home footer button,
+  .is-home footer a {
+    color: var(--ink-deep);
+  }
+}
+/* On a phone the pool under the hero's captions takes the deep glass's body. */
+@media (prefers-contrast: more) and (max-width: 760px) {
+  .studio-hero {
+    --hero-pool: 0.72;
+  }
+}
+
+/* ---------- The example: a silent loop of a real call beside the note it ends with ---------- */
+.example-proof {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) 0;
+}
+.example-kicker,
+.example-chip,
+.example-note dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.example-kicker {
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+.example-head h2 {
+  margin-top: var(--space-2);
+  font-family: var(--display);
+  font-size: clamp(40px, 4.8vw, 72px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.example-head em {
+  font-style: normal;
+  font-weight: 400;
+}
+.example-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+.example-film {
+  position: relative;
+  margin: 0;
+}
+.example-film video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-panel);
+  border: 1px solid rgba(252, 255, 255, 0.28);
+  box-shadow: 0 30px 80px -30px rgba(3, 44, 82, 0.7);
+}
+.example-film::before {
+  content: '';
+  position: absolute;
+  inset: -14% -18%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side at 38% 40%, rgba(252, 255, 255, 0.34), transparent 70%),
+    radial-gradient(closest-side at 70% 72%, rgba(216, 57, 149, 0.4), transparent 72%);
+  filter: blur(30px);
+  animation: example-breathe 9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes example-breathe {
+  from {
+    opacity: 0.7;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+.example-film figcaption {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.example-film figcaption > span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+.example-film video {
+  transition:
+    transform 1.2s var(--ease-out),
+    box-shadow 1.2s var(--ease-out);
+}
+@media (hover: hover) {
+  .example-film:hover video {
+    transform: translateY(-4px);
+    box-shadow: 0 40px 90px -30px rgba(3, 44, 82, 0.8);
+  }
+}
+.example-note dl > div {
+  padding-left: var(--space-3);
+  border-left: 1px solid rgba(252, 255, 255, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .example-film::before {
+    animation: none;
+  }
+}
+.example-note {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--white);
+}
+.example-chip {
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(252, 255, 255, 0.86);
+  color: var(--pink);
+}
+.example-note h3 {
+  font-family: var(--display);
+  font-size: clamp(28px, 2.6vw, 40px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.example-note dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.example-note dt {
+  color: var(--white);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+.example-note dd {
+  margin: var(--space-1) 0 0;
+  font-size: clamp(19px, 1.6vw, 23px);
+  font-weight: 400;
+  line-height: 1.4;
+  max-width: 34ch;
+}
+.example-foot {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-shadow: 0 1px 3px rgba(3, 44, 82, 0.6);
+}
+@media (max-width: 760px) {
+  .example-body {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+  .example-proof {
+    padding-top: var(--space-10);
+  }
+}
+[data-reveal='out'] .example-body > [data-reveal-item] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+}
+[data-reveal='in'] .example-body > [data-reveal-item] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 0.9s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 140ms + 80ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] .example-body > [data-reveal-item] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

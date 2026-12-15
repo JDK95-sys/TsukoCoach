@@ -1,0 +1,258 @@
+:root {
+  color-scheme: dark;
+  /* The app's own tokens (src/theme.css): the sky-blue ground, the words on one panel of the deep
+     blue (white at 8.6 : 1, its quieter tiers above 6 : 1), and the pink tint for links. */
+  --bg: #0593c6;
+  --panel: #03507a;
+  --ink: #fcffff;
+  --muted: rgba(252, 255, 255, 0.92);
+  --muted-2: rgba(252, 255, 255, 0.82);
+  --accent: #fde3f0;
+  --line: rgba(252, 255, 255, 0.2);
+}
+body {
+  margin: 0;
+  background: linear-gradient(180deg, var(--bg), #036c97) fixed var(--bg);
+  color: var(--muted);
+  font:
+    16px/1.7 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 680px;
+  margin: max(24px, env(safe-area-inset-top)) auto 24px;
+  padding: 40px 32px 56px;
+  border: 1px solid rgba(252, 255, 255, 0.26);
+  border-top-color: rgba(252, 255, 255, 0.62);
+  border-radius: 32px;
+  background: var(--panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 18px 36px -20px rgba(3, 44, 82, 0.55);
+}
+@media (max-width: 720px) {
+  main {
+    margin: max(12px, env(safe-area-inset-top)) 12px 12px;
+    padding: 32px 20px 48px;
+    border-radius: 24px;
+  }
+}
+.brand {
+  font:
+    30px Georgia,
+    serif;
+  letter-spacing: -0.06em;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand span {
+  color: var(--accent);
+  letter-spacing: 0;
+  font-size: 12px;
+  vertical-align: super;
+  margin-left: 2px;
+}
+h1 {
+  font:
+    400 42px/1.15 ui-serif,
+    Georgia,
+    serif;
+  color: var(--ink);
+  margin: 40px 0 10px;
+}
+h2 {
+  font:
+    400 25px/1.3 ui-serif,
+    Georgia,
+    serif;
+  color: var(--ink);
+  margin: 44px 0 10px;
+}
+.updated {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-2);
+  margin: 0 0 28px;
+}
+.lead {
+  font-size: 17px;
+  color: var(--ink);
+}
+ul {
+  padding-left: 20px;
+}
+li {
+  margin: 8px 0;
+}
+strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+footer {
+  margin-top: 60px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted-2);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.55;
+}
+th,
+td {
+  padding: 10px 14px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (min-width: 560px) {
+  td:not(:last-child) {
+    white-space: nowrap;
+  }
+}
+code {
+  font:
+    13px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--ink);
+}
+/* Pricing page: a wider panel, two plans side by side from tablet width, and a FAQ. */
+.pricing main {
+  max-width: 880px;
+}
+.eyebrow {
+  margin: 40px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+.plan .eyebrow {
+  margin: 0;
+}
+.pricing h1 {
+  margin-top: 10px;
+  letter-spacing: -0.02em;
+}
+.plans {
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  margin: 36px 0 14px;
+}
+@media (min-width: 640px) {
+  .plans {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 26px 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgba(252, 255, 255, 0.06);
+}
+.plan.featured {
+  border-color: rgba(253, 227, 240, 0.7);
+  background: rgba(252, 255, 255, 0.1);
+}
+.price {
+  margin: 10px 0 0;
+  font:
+    300 48px/1.1 ui-serif,
+    Georgia,
+    serif;
+  color: var(--ink);
+  letter-spacing: -0.03em;
+}
+.price small {
+  font:
+    14px system-ui,
+    sans-serif;
+  letter-spacing: 0;
+}
+.alt {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted-2);
+}
+.allowance {
+  margin: 18px 0 6px;
+  color: var(--ink);
+}
+.includes {
+  flex: 1;
+  margin: 0 0 22px;
+  font-size: 15px;
+}
+.cta {
+  display: block;
+  padding: 15px 20px;
+  border-radius: 999px;
+  background: #d83995;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.cta.secondary {
+  background: rgba(252, 255, 255, 0.14);
+  border: 1px solid rgba(252, 255, 255, 0.4);
+}
+.cta:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+.cta-link {
+  margin-top: 12px;
+  font-size: 14px;
+  text-align: center;
+}
+.note {
+  font-size: 13px;
+  color: var(--muted-2);
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  cursor: pointer;
+  padding: 16px 0;
+  color: var(--ink);
+  font-weight: 600;
+  list-style-position: inside;
+}
+.faq details p {
+  margin: 0 0 18px;
+}
+.end {
+  margin-top: 56px;
+  text-align: center;
+}
+.end .cta {
+  display: inline-block;
+  min-width: 220px;
+}

@@ -1,0 +1,179 @@
+# Builds the iOS app: Capacitor with the web app bundled inside it (see docs/IOS.md).
+# Every change to the app, to the web app it bundles as much as to the native project, gets
+# an unsigned simulator build, so the app is proven to build without any secrets. Run the
+# workflow by hand with "upload" ticked to archive, sign and send a build to TestFlight;
+# that needs the App Store Connect API key secrets listed in docs/IOS.md.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'pages/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'scripts/build-*.mjs'
+      - 'scripts/build-notices.ts'
+      - 'scripts/check-provider-build.ts'
+      - 'scripts/ios-*.mjs'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'pages/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'scripts/build-*.mjs'
+      - 'scripts/build-notices.ts'
+      - 'scripts/check-provider-build.ts'
+      - 'scripts/ios-*.mjs'
+      - 'ios/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Archive, sign and upload a build to TestFlight
+        type: boolean
+        default: false
+      shell:
+        description: "bundled: the web app inside the app (App Store). live: a shell that opens the live site."
+        type: choice
+        options: [bundled, live]
+        default: bundled
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      PROJECT: ios/App/App.xcodeproj
+      TSUKO_IOS_SHELL: ${{ inputs.shell || 'bundled' }}
+      # The deployed site the app talks to. Set it as a repository variable.
+      # Without it, CI still builds and smoke-tests against a placeholder address.
+      VITE_SITE_ORIGIN: ${{ vars.TSUKO_SITE_URL || 'https://example.invalid' }}
+      TSUKO_SITE_URL: ${{ vars.TSUKO_SITE_URL || 'https://example.invalid' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Use the newest Xcode on the runner
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
+          xcodebuild -version
+      - run: npm ci
+      - name: Build the web app
+        run: npm run build
+      - name: Copy the web app and plugin list into the iOS project
+        run: npm run ios:sync
+      - name: Simulator build, unsigned
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/simulator \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+      - name: Release archive for iPhone, unsigned
+        # The build TestFlight gets: Release, for devices. Signing is off, so it needs no secrets; it shows
+        # the device build compiles and what the uploaded app will contain.
+        run: |
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/device.xcarchive CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="${{ github.run_number }}" archive | tail -20
+          test "${PIPESTATUS[0]}" -eq 0
+          app=build/device.xcarchive/Products/Applications/App.app
+          plutil -extract CFBundleIdentifier raw "$app/Info.plist"
+          echo "version $(plutil -extract CFBundleShortVersionString raw "$app/Info.plist") ($(plutil -extract CFBundleVersion raw "$app/Info.plist"))"
+          lipo -archs "$app/App"
+          test -f "$app/PrivacyInfo.xcprivacy" && test -f "$app/public/index.html" && test -f "$app/Assets.car"
+          echo "app size: $(du -sh "$app" | cut -f1); web app: $(du -sh "$app/public" | cut -f1)"
+      - name: Launch in the simulator and capture the screen and console
+        run: |
+          mkdir -p build/smoke
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          xcrun simctl install "$udid" build/simulator/Build/Products/Debug-iphonesimulator/App.app
+          # Capacitor writes the web console to the app's stdout. NSUnbufferedIO makes the app write it
+          # as it goes; otherwise a quiet app's output sits in a buffer until it exits.
+          SIMCTL_CHILD_NSUnbufferedIO=YES xcrun simctl launch --stdout="$PWD/build/smoke/console.log" --stderr="$PWD/build/smoke/stderr.log" "$udid" com.tsuko.app
+          sleep 15
+          xcrun simctl io "$udid" screenshot build/smoke/launch.png
+          sleep 20
+          xcrun simctl io "$udid" screenshot build/smoke/settled.png
+          echo "--- app console"; tail -80 build/smoke/console.log || true
+          # Small thumbnails in the log, for reviewers who can't download artifacts.
+          for shot in launch settled; do
+            sips -s format jpeg -s formatOptions 55 -Z 520 build/smoke/$shot.png --out build/smoke/$shot.jpg > /dev/null
+            echo "--- thumbnail $shot"; base64 -i build/smoke/$shot.jpg | tr -d '\n'; echo; echo "--- end $shot"
+          done
+      - name: Check that the live site answers the app's origin
+        # Read-only requests, no credentials. The app signs in against Identity and calls /api from
+        # capacitor://localhost, so each needs a CORS answer for that origin. It reports without
+        # failing the build: the live site can run an older deploy than the branch being built.
+        continue-on-error: true
+        if: vars.TSUKO_SITE_URL != ''
+        run: |
+          site=${{ vars.TSUKO_SITE_URL }}
+          probe() { echo "--- $1"; shift; curl -sS -o /dev/null -D - --max-time 20 "$@" | grep -iE '^(HTTP/|access-control-|vary)' || true; }
+          probe "Identity settings (GET)" -H 'Origin: capacitor://localhost' "$site/.netlify/identity/settings"
+          probe "Identity user (preflight for the bearer header)" -X OPTIONS -H 'Origin: capacitor://localhost' \
+            -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization' "$site/.netlify/identity/user"
+          probe "API status (preflight for the bearer header)" -X OPTIONS -H 'Origin: capacitor://localhost' \
+            -H 'Access-Control-Request-Method: GET' -H 'Access-Control-Request-Headers: authorization' "$site/api/status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-smoke-${{ github.run_number }}
+          path: build/smoke
+          retention-days: 7
+      - name: Archive, sign and upload to TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.upload
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for name in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
+            if [ -z "${!name}" ]; then echo "Missing secret for $name; see docs/IOS.md"; exit 1; fi
+          done
+          key="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s\n' "$KEY_P8" > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -project "$PROJECT" -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/Tsuko.xcarchive archive "${auth[@]}" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="${{ github.run_number }}" | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+          xcodebuild -exportArchive -archivePath build/Tsuko.xcarchive -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath build/export "${auth[@]}" | tail -40
+          test "${PIPESTATUS[0]}" -eq 0
+          rm -f "$key"

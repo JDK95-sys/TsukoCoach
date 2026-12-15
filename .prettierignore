@@ -1,0 +1,9 @@
+# Prettier also skips everything in .gitignore.
+# Generated or vendored
+ios/
+public/vendor/
+package-lock.json
+# Written by hand: prose, markup and CI configuration
+*.md
+*.html
+*.yml

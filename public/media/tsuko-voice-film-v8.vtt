@@ -1,0 +1,48 @@
+WEBVTT
+
+NOTE A scripted example session with a fictional case. Tsuko speaks in the agent voice; a second AI voice plays the founder.
+
+00:01.590 --> 00:09.960
+<v Founder>We brief the board on Thursday. A hundred customers, twelve cancelled this quarter, and two exit interviews blamed slow support.
+
+00:10.110 --> 00:14.890
+<v Founder>So I want the AI to write that slow support drove the churn.
+
+00:15.270 --> 00:23.130
+<v Tsuko>Here’s my worry. Two people mentioned slow support, but twelve left. Do you know why the other ten went?
+
+00:23.420 --> 00:27.510
+<v Founder>Honestly? No. We only interviewed two.
+
+00:27.860 --> 00:31.450
+<v Tsuko>Then slow support is a lead, not the cause.
+
+00:31.600 --> 00:38.590
+<v Tsuko>If the update states it as fact, the board fixes support… while the real reason keeps costing you customers.
+
+00:38.860 --> 00:43.540
+<v Founder>Fair. So what do I ask the AI for instead?
+
+00:43.930 --> 00:51.020
+<v Tsuko>Give it only what you know: a hundred customers, twelve cancellations, two interviews about slow support.
+
+00:51.170 --> 01:00.990
+<v Tsuko>Ask for three short parts: what we know, what we don’t, and what we’ll check next. And tell it to flag any claim the facts don’t support.
+
+01:01.320 --> 01:04.780
+<v Founder>And how would I know that’s actually better?
+
+01:05.170 --> 01:10.000
+<v Tsuko>Run it next to your usual prompt, and have a colleague count the unsupported claims.
+
+01:10.150 --> 01:16.490
+<v Tsuko>If the new one has none, keep it. Then let your customer team ask the other ten why they left.
+
+01:16.830 --> 01:20.560
+<v Founder>Okay. Give me the short version for my notes.
+
+01:20.970 --> 01:36.350
+<v Tsuko>Goal: An honest board update.
+Risk: Treating two interviews as twelve explanations.
+Next step: Compare the two prompts and count the unsupported claims.
+Still unknown: Why the other ten left.

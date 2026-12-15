@@ -1,0 +1,1731 @@
+/* The visual system: colour tokens, one glass recipe for every surface, the
+   state-coloured halo around the living orb and the type scale. Loaded after
+   layout.css and motion.css, it decides how their layout looks. The soft
+   light behind everything is drawn by AmbientLight.tsx. */
+/* Shared tokens: every screen draws its keys, cards, panels, sheets and fields from these.
+   Shapes: keys are capsules and icon keys circles; cards and rows take 24 px, large panels and
+   sheets 32 px, chips and fields 14 px, and a surface inside another takes its parent's radius
+   minus the padding between them, so the corners stay concentric.
+   Space: one 8 px grid (--space-1 to --space-12).
+   Colour: three colours. Sky blue is the ground, white carries the type and the glass,
+   and hot pink is the one accent, used sparingly: the call to action's microphone, the chosen
+   starting point, the story's lit pill. Every other tone is derived from them.
+   Glass on blue comes in two kinds. Glass that carries words (cards, panels, sheets, the call's
+   cards) is frosted glass tinted toward the deep blue, so white text on it keeps at least 4.5 : 1
+   over the brightest light behind it; glass that only frames a key or the bar is white frost with
+   deep blue ink. Both have an edge brightest at the top where the light catches it, an inner
+   highlight under the top edge and a soft deep-blue shadow.
+   Surfaces that float frost what is behind them with --glass-blur, one layer deep: anything inside
+   a frosted surface is a fill. */
+:root {
+  /* The three brand colours. */
+  --sky: #0593c6;
+  --white: #fcffff;
+  --pink: #d83995;
+  /* Blues derived from the sky: lighter for highlights, deeper for depth, shadows and the backing
+     of small text. --sky-ink is the sky blue as text on white (4.8 : 1). */
+  --sky-ice: #e6f7fd;
+  --sky-light: #8ad9f5;
+  --sky-ink: #047aa8;
+  --sky-deep: #036c97;
+  --sky-deeper: #035f86;
+  --sky-deepest: #04405d;
+  --navy: #10275e;
+  /* Pink tints: --pink-tint is the accent as small text on deep glass, --pink-ink on white. Coral
+     is Sharp mode's warmth, a touch of the ground's figure. */
+  --pink-tint: #fde3f0;
+  --pink-ink: #a8236e;
+  --coral: #f0705e;
+  --bg: var(--sky);
+  --bg-raised: #03557c;
+  --bg-elevated: #03608b;
+  --ink: var(--white);
+  /* Text on white frost and the white keys. */
+  --ink-deep: var(--sky-deepest);
+  /* White text in two quieter tiers, kept near-white so they stay above 4.5 : 1 on deep glass. */
+  --muted: rgba(252, 255, 255, 0.94);
+  --muted-2: rgba(252, 255, 255, 0.88);
+  --accent-ink: var(--pink-tint);
+  --line: rgba(252, 255, 255, 0.2);
+  --radius-key: 999px;
+  --radius-chip: 14px;
+  --radius-card: 24px;
+  --radius-panel: 32px;
+  --radius-pill: 999px;
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+  --space-12: 96px;
+  /* Text-carrying glass: a deep-blue tint (0.62 over the frost; 0.72 where nothing is frosted)
+     under a faint white frost that is brightest at the top. */
+  --glass-tint: rgba(2, 52, 88, 0.62);
+  --glass-tint-solid: rgba(2, 52, 88, 0.72);
+  --glass-sheen: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.05) 28%,
+    rgba(255, 255, 255, 0.03)
+  );
+  --glass-blur: blur(24px) saturate(150%);
+  --key-frost: blur(20px) saturate(150%);
+  --sheet-frost: blur(28px) saturate(150%);
+  --glass-fill: rgba(252, 255, 255, 0.08);
+  --glass-fill-2: rgba(252, 255, 255, 0.14);
+  --glass-edge: rgba(252, 255, 255, 0.26);
+  --glass-edge-top: rgba(252, 255, 255, 0.62);
+  --glass-edge-low: rgba(252, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  /* Shadows: soft and deep blue, few and of modest blur: a large blurred shadow is among the
+     costliest things a slow device draws. */
+  --glass-shadow: 0 1px 2px rgba(3, 50, 84, 0.16), 0 18px 36px -20px rgba(3, 44, 82, 0.55);
+  --key-shadow: 0 1px 2px rgba(3, 50, 84, 0.18), 0 8px 20px -12px rgba(3, 44, 82, 0.45);
+  /* White frost: the bar, the second keys and small chips, with deep-blue ink on it. */
+  --frost: linear-gradient(180deg, rgba(252, 255, 255, 0.86), rgba(236, 248, 253, 0.78));
+  --frost-hover: linear-gradient(180deg, rgba(252, 255, 255, 0.94), rgba(242, 251, 254, 0.88));
+  --frost-edge: rgba(255, 255, 255, 0.9);
+  /* The lit key: solid white, a soft deep-blue shadow under it and a faint pink glow from its well. */
+  --lit-shadow:
+    inset 0 1px 0 #fff, inset 0 -1px 0 rgba(3, 60, 100, 0.1), 0 1px 2px rgba(3, 50, 84, 0.2),
+    0 14px 30px -14px rgba(3, 44, 82, 0.6);
+  --lit-shadow-hover:
+    inset 0 1px 0 #fff, inset 0 -1px 0 rgba(3, 60, 100, 0.1), 0 1px 2px rgba(3, 50, 84, 0.2),
+    0 16px 34px -14px rgba(3, 44, 82, 0.7), 0 6px 22px -10px rgba(216, 57, 149, 0.45);
+  --glass-bg: var(--glass-tint);
+  --glass-bg-strong: rgba(3, 56, 92, 0.8);
+  --glass-line: var(--glass-edge);
+  --glow: #fcffff;
+  --glow-deep: #8ad9f5;
+  --focus-ring: #fcffff;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
+}
+html,
+body {
+  background: var(--bg);
+}
+/* A device that can't keep time (Orb.tsx measures its frames) keeps the glass's body, edge and
+   shadow but stops frosting what is behind it: a blur of the moving light behind every pane is
+   the largest cost after the orb's own dots. Where an orb runs, the frost also waits for the
+   orb's first measure (wait), a third of a second on a device that keeps time. */
+:root[data-frost='off'],
+:root[data-frost='wait'] {
+  --glass-blur: none;
+  --key-frost: none;
+  --sheet-frost: none;
+}
+::selection {
+  background: rgba(216, 57, 149, 0.45);
+  color: #fff;
+}
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+
+/* ---------- Atmosphere ---------- */
+/* The smooth sky-blue ground behind every screen (a few very soft forms of colour over --bg, the
+   edges deepening) is one dithered WebGL pass in AmbientLight.tsx,
+   with a 2D-canvas fallback: no extra compositing layer, and it follows the orb's mood. */
+.app-shell {
+  background: var(--bg);
+}
+.page-light.is-subdued {
+  opacity: 0.28;
+}
+
+/* ---------- Glass: one recipe for every surface ---------- */
+/* The deep-blue body under a faint white frost, the edge brightest at the top, the
+   inner highlight and the soft deep-blue shadow (the tokens at the top of this file). Text on it
+   keeps AA contrast: unfrosted, the body is 0.72 of the deep blue; frosted, 0.56; and the quieter
+   tiers of white stay near-white. */
+.glass,
+.preview-sequence,
+.live-words,
+.history-item,
+.decision-note,
+.sharp-example,
+.access-allowance,
+.session-cue,
+.connection-summary,
+.connection-fix,
+.connection-progress,
+.notice,
+.preview-banner,
+.orb-state-picker,
+.transcript-line,
+.delete-confirm,
+.unsaved-close,
+.film-screen {
+  background: var(--glass-sheen), var(--glass-tint-solid);
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  border-bottom-color: var(--glass-edge-low);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+.glass,
+.preview-sequence,
+.live-words,
+.decision-note,
+.film-screen {
+  border-radius: var(--radius-card);
+}
+.history-item,
+.sharp-example,
+.access-allowance,
+.session-cue,
+.connection-summary,
+.connection-fix,
+.connection-progress,
+.notice,
+.transcript-line,
+.delete-confirm,
+.unsaved-close {
+  border-radius: 20px;
+}
+.preview-banner,
+.orb-state-picker {
+  border-radius: var(--radius-pill);
+}
+.transcript-line.user {
+  background: var(--glass-sheen), var(--glass-bg-strong);
+  border-color: rgba(252, 255, 255, 0.34);
+  border-top-color: rgba(252, 255, 255, 0.66);
+}
+.error-message {
+  background: linear-gradient(160deg, rgba(216, 57, 90, 0.5), rgba(2, 52, 88, 0.86) 70%);
+  border: 1px solid rgba(255, 186, 206, 0.6);
+  color: #ffe6ee;
+  border-radius: 20px;
+  box-shadow: var(--glass-highlight);
+}
+.sequence-caption button,
+.session-time,
+.segmented button[aria-pressed='true'],
+.studio-nav button[aria-current='page'] {
+  background: var(--glass-fill-2);
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+/* Desktop glass frosts what lies behind it. Phones keep the lighter, unblurred translucency on
+   the call room's cards: a backdrop blur over the moving background light re-renders every frame
+   on a handset, while a call is running. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .glass,
+  .preview-sequence,
+  .live-words,
+  .history-item,
+  .decision-note,
+  .orb-state-picker,
+  .preview-banner,
+  .notice {
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: var(--glass-blur);
+  }
+  /* A device that can't keep time stops frosting (Orb.tsx): its glass takes the unfrosted body. */
+  :root:is([data-frost='off'], [data-frost='wait'])
+    :is(
+      .glass,
+      .preview-sequence,
+      .live-words,
+      .history-item,
+      .decision-note,
+      .orb-state-picker,
+      .preview-banner,
+      .notice
+    ) {
+    background: var(--glass-sheen), var(--glass-tint-solid);
+  }
+}
+
+/* ---------- Type: one quiet label style, one display voice ---------- */
+/* Labels read as words, in sentence case. Capitals are kept for the one line that names a page
+   (the hero's and the film's) and for the call's live state. */
+.eyebrow,
+.sequence-caption,
+.sequence-stage,
+.note-authorship,
+.live-words > span,
+.history-next-step {
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--muted-2);
+}
+.film-heading .eyebrow,
+.presence-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+/* Labels directly above the words they introduce sit on a tighter line. */
+.sequence-words > .eyebrow,
+.transcript-line .eyebrow,
+.sequence-caption,
+.sequence-stage,
+.history-view .eyebrow {
+  line-height: 1.5;
+}
+/* The call's state is a small capsule of the deep glass under the orb. */
+.presence-label,
+.presence-label.state-thinking {
+  justify-self: center;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 4px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight);
+  color: var(--accent-ink);
+}
+h1 em {
+  font-style: normal;
+  color: var(--ink);
+}
+footer button,
+footer a {
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0;
+}
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+/* The footer is a panel of the deep glass at the foot of every screen (the home page shapes its
+   own), so its small words keep their contrast on the blue. */
+footer {
+  margin-bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 4px 12px 4px 24px;
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  border-bottom-color: var(--glass-edge-low);
+  border-radius: var(--radius-card);
+  background: var(--glass-sheen), var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  color: var(--ink);
+}
+footer > span {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.small,
+.session-footnote,
+.film-copy > .small {
+  color: var(--muted-2);
+}
+.modal-body > p,
+.install-steps p,
+.about-item p {
+  color: var(--muted);
+}
+.modal-display,
+.modal-body > .modal-display,
+.history-title,
+.outcome-card h2,
+.note-heading h3,
+.session-title {
+  color: var(--ink);
+}
+
+/* ---------- Topbar and navigation ---------- */
+/* On every screen the bar is a floating capsule of white frost between the page's gutters, in deep
+   blue ink: the wordmark at one end, the account key at the other, the navigation on the centre
+   line, the current page a solid sky-blue capsule. Its keys are fills, since the bar itself is
+   the glass. It keeps its look while the page scrolls. */
+.topbar {
+  --bar-inset: 40px;
+  top: 12px;
+  height: 48px;
+  margin: 12px calc(50% - 50cqw + var(--bar-inset));
+  padding: 0 6px 0 20px;
+  gap: 12px;
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  background: var(--frost);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  color: var(--ink-deep);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: var(--glass-blur);
+}
+.topbar::before {
+  display: none;
+}
+.topbar.is-scrolled {
+  border-color: var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: var(--glass-blur);
+}
+/* Unfrosted, the bar's white is nearly solid. */
+:root:is([data-frost='off'], [data-frost='wait']) .topbar {
+  background: linear-gradient(180deg, rgba(252, 255, 255, 0.95), rgba(240, 250, 254, 0.92));
+}
+/* One wordmark everywhere: the page's face, small and clean. */
+.wordmark,
+.topbar.is-scrolled .wordmark {
+  font-family: 'Hanken Grotesk Variable', var(--sans);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink-deep);
+}
+.studio-nav {
+  gap: 4px;
+}
+.studio-nav button,
+.studio-nav button[aria-current='page'] {
+  position: relative;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-key);
+  font-size: 13px;
+}
+.account-button {
+  position: relative;
+  min-height: 36px;
+  padding: 0 14px 0 16px;
+  gap: 8px;
+  border-radius: var(--radius-key);
+  font-size: 13px;
+}
+/* 44 px targets around the 36 px keys. */
+.studio-nav button::after,
+.account-button::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+@media (max-width: 1100px) {
+  .topbar {
+    --bar-inset: 24px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar {
+    --bar-inset: 12px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    height: 52px;
+    margin-block: 10px;
+    padding: 0 7px 0 18px;
+  }
+  .studio-nav button,
+  .studio-nav button[aria-current='page'],
+  .account-button {
+    min-height: 38px;
+  }
+  .account-button {
+    padding: 0 14px;
+  }
+  .account-button > svg {
+    display: none;
+  }
+  .wordmark,
+  .topbar.is-scrolled .wordmark {
+    font-size: 19px;
+  }
+}
+.studio-nav button {
+  color: var(--ink-deep);
+  border: 1px solid transparent;
+}
+@media (hover: hover) {
+  .studio-nav button:hover {
+    background: rgba(4, 122, 168, 0.1);
+    color: var(--ink-deep);
+  }
+}
+/* The current page is the one pill in the bar: solid white in the deep ink, lifted off the frost
+   by a soft deep-blue shadow. */
+.studio-nav button[aria-current='page'],
+.studio-nav button[aria-current='page']:hover {
+  background: linear-gradient(180deg, #fff, #f6fcfe);
+  border-color: transparent;
+  box-shadow:
+    0 1px 2px rgba(3, 50, 84, 0.16),
+    0 5px 14px -8px rgba(3, 44, 82, 0.5);
+  color: var(--ink-deep);
+}
+/* The navigation is words: the history mark stays only where the words go (the narrowest
+   phones, layout.css). */
+@media (min-width: 361px) {
+  .topbar .studio-nav svg {
+    display: none;
+  }
+}
+/* The account key is words in the ink, with its arrow; it fills only under the pointer. */
+.account-button {
+  background: none;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--ink-deep);
+}
+@media (hover: hover) {
+  .account-button:hover {
+    background: rgba(4, 122, 168, 0.1);
+  }
+}
+
+/* ---------- Buttons ---------- */
+/* The lit key, one per view: a solid white capsule with its label in sky blue and a soft
+   deep-blue shadow. The light moves on hover (a sheen sweeps it, motion.css, and a little of the
+   pink well's glow shows under it) and the press darkens it, not just its colour. */
+.primary-button {
+  color: var(--sky-ink);
+  background: linear-gradient(180deg, #fff, #f4fbfe);
+  border: 1px solid #fff;
+  border-radius: var(--radius-key);
+  box-shadow: var(--lit-shadow);
+}
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled) {
+    color: var(--sky-ink);
+    background: #fff;
+    border-color: #fff;
+    box-shadow: var(--lit-shadow-hover);
+  }
+}
+.primary-button:active:not(:disabled) {
+  background: linear-gradient(180deg, #eef8fc, #e2f2f9);
+}
+.primary-button:disabled {
+  opacity: 1;
+  color: rgba(252, 255, 255, 0.8);
+  background: rgba(252, 255, 255, 0.18);
+  border-color: rgba(252, 255, 255, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+/* The second key: a capsule of white frost in deep-blue ink, with the edge grammar of the glass. */
+.secondary-button {
+  color: var(--ink-deep);
+  background: var(--frost);
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-key);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+}
+/* It frosts what is behind it on a desktop; on a phone, where it sits over the call's moving
+   light, its body alone carries the glass. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .secondary-button {
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: var(--key-frost);
+  }
+}
+@media (hover: hover) {
+  .secondary-button:hover:not(:disabled) {
+    background: var(--frost-hover);
+    border-color: #fff;
+  }
+}
+.text-button {
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .text-button:hover:not(:disabled) {
+    color: #fff;
+  }
+}
+.segmented button {
+  color: var(--muted);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--white);
+  border-color: transparent;
+  color: var(--ink-deep);
+}
+.rating button,
+.reuse-options button {
+  background: var(--glass-fill);
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.24);
+  box-shadow: none;
+  color: var(--ink);
+}
+.rating button[aria-pressed='true'],
+.reuse-options button[aria-pressed='true'] {
+  background: #fff;
+  border-color: #fff;
+  color: var(--ink-deep);
+  box-shadow:
+    inset 0 -1px 0 rgba(3, 60, 100, 0.1),
+    0 10px 28px -14px rgba(216, 57, 149, 0.55);
+}
+.switch > span {
+  background: rgba(2, 52, 88, 0.5);
+  border: 1px solid var(--glass-edge);
+}
+.switch.on > span {
+  background: var(--pink);
+  border-color: transparent;
+}
+.switch {
+  color: var(--muted);
+}
+/* Fields are content: a quiet fill with a fixed radius, never frosted. */
+.field input,
+.field textarea {
+  background: rgba(2, 40, 70, 0.32);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius-chip);
+  color: var(--ink);
+  box-shadow: inset 0 1px 2px rgba(2, 30, 55, 0.3);
+}
+.field input:focus-visible,
+.field textarea:focus-visible {
+  border-color: rgba(252, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 2px rgba(2, 30, 55, 0.3),
+    0 0 0 3px rgba(252, 255, 255, 0.3);
+  outline: none;
+}
+.consent-check input {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1.5px solid rgba(252, 255, 255, 0.75);
+  border-radius: 6px;
+  background: transparent center / 14px no-repeat;
+  cursor: pointer;
+}
+.consent-check input:checked {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2304405d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l4 4L19 6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Home ---------- */
+/* The home page has its own language, in home.css: it loads last and owns its type and its
+   glass. */
+
+/* ---------- The living orb ---------- */
+/* The WebGL orb draws its own light out to 1.4 radii and fades it to nothing
+   before the canvas edge; the clip only guards against a stray pixel. */
+.living-orb .orb-surface canvas {
+  clip-path: circle(48% at 50% 44.2%);
+  -webkit-clip-path: circle(48% at 50% 44.2%);
+}
+/* On the home page the canvas covers the whole view and carries the marks' forms too; its light
+   fades out on an ellipse before every edge on its own, so it needs no clip. Only the orb's
+   square is the way in: the canvas lets the pointer through. */
+.living-orb.is-story .orb-surface {
+  pointer-events: none;
+}
+.living-orb.is-story .orb-surface canvas {
+  clip-path: none;
+  -webkit-clip-path: none;
+}
+/* Its states are drawn in the light itself, so the CSS rings (a spinner and a
+   pulse) only remain for the no-WebGL fallback. */
+.living-orb[data-renderer='webgl'] .orb-ring,
+.living-orb[data-renderer='webgl'] .orb-pulse {
+  display: none;
+}
+/* The WebGL orb assembles itself from scattered points and the background
+   fades itself in, so neither canvas runs a CSS opacity animation (a blur or
+   fade on a live canvas costs compositing work on every frame of the
+   entrance). Only the no-WebGL fallback fades in. */
+@keyframes orb-arrive {
+  from {
+    opacity: 0;
+  }
+}
+.living-orb.is-story[data-renderer='css'] .orb-key {
+  animation: orb-arrive 0.9s var(--ease-out) 0.05s backwards;
+}
+/* A soft ambient halo in the state's colour that breathes with the voice: white at rest, ice while
+   listening, a lighter sky while thinking and hot pink while Tsuko speaks. */
+/* Registered so the halo's colour can transition between states instead of snapping. */
+@property --glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fcffff;
+}
+@property --glow-deep {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #8ad9f5;
+}
+.living-orb {
+  --glow: #fcffff;
+  --glow-deep: #8ad9f5;
+  transition:
+    --glow 0.8s var(--ease-glass),
+    --glow-deep 0.8s var(--ease-glass),
+    transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.living-orb[data-state='listening'] {
+  --glow: #e6f7fd;
+  --glow-deep: #bdebfa;
+}
+.living-orb[data-state='thinking'] {
+  --glow: #bdebfa;
+  --glow-deep: #4fc0ea;
+}
+.living-orb[data-state='speaking'] {
+  --glow: #f8c4e0;
+  --glow-deep: #d83995;
+}
+.living-orb[data-state='muted'] {
+  --glow: #a9c3d1;
+  --glow-deep: #4f7891;
+  opacity: 0.6;
+  filter: saturate(0.5);
+}
+[data-sharp='true'] .living-orb {
+  --glow: #ffd2c8;
+  --glow-deep: #f0705e;
+}
+.living-orb .orb-halo {
+  /* Already soft: no blur filter, which would cost a GPU blur every frame. */
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--glow) 20%, transparent) 0%,
+    color-mix(in srgb, var(--glow-deep) 13%, transparent) 26%,
+    color-mix(in srgb, var(--glow-deep) 5%, transparent) 44%,
+    transparent 64%
+  );
+  filter: none;
+  opacity: calc((0.3 + var(--voice-energy, 0) * 0.45) * var(--orb-intro, 1));
+  transform: scale(calc(0.95 + var(--voice-energy, 0) * 0.14));
+  transition:
+    opacity 0.22s ease-out,
+    transform 0.22s ease-out,
+    background 1.2s ease;
+}
+.living-orb[data-state='speaking'] .orb-halo {
+  opacity: calc((0.4 + var(--voice-energy, 0) * 0.45) * var(--orb-intro, 1));
+  transform: scale(calc(1 + var(--voice-energy, 0) * 0.25));
+}
+.living-orb[data-state='muted'] .orb-halo {
+  opacity: 0.16;
+  transform: scale(0.86);
+}
+[data-sharp='true'] .living-orb .orb-halo {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--glow) 24%, transparent) 0%,
+    color-mix(in srgb, var(--glow-deep) 14%, transparent) 26%,
+    color-mix(in srgb, var(--glow-deep) 5%, transparent) 44%,
+    transparent 64%
+  );
+}
+.living-orb .orb-ring {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 58%,
+    var(--white) 76%,
+    var(--pink-tint) 88%,
+    transparent 100%
+  );
+}
+.living-orb .orb-pulse {
+  border-color: var(--glow);
+}
+.living-orb[data-state='speaking'] .orb-pulse {
+  animation: ring-pulse 1.9s var(--ease-out) infinite;
+}
+/* The exhale: as the WebGL orb gathers into its line (900 ms), the halo and
+   rings fade within its first half, so only the line remains. Without WebGL the
+   drawing flattens toward the same line and fades. */
+.living-orb.is-closing .orb-halo,
+.living-orb.is-closing .orb-ring,
+.living-orb.is-closing .orb-pulse {
+  opacity: 0;
+  animation: none;
+  transition: opacity 0.5s var(--ease-out);
+}
+.living-orb.is-closing .orb-fallback {
+  opacity: 0;
+  transform: scale(1.25, 0.04);
+  transform-origin: 50% 44.2%;
+  transition:
+    transform 0.9s var(--ease-in-out),
+    opacity 0.9s var(--ease-in-out);
+}
+/* The WebGL orb dims and desaturates itself when muted; a CSS filter on a live
+   canvas would cost an offscreen pass on every frame. */
+.living-orb[data-renderer='webgl'][data-state='muted'],
+.living-orb[data-renderer='webgl'][data-state='muted'] .orb-surface {
+  opacity: 1;
+  filter: none;
+}
+
+/* No per-frame filters on the orb layers: the halo carries the glow. The
+   no-WebGL drawing keeps its brightness response only. */
+.living-orb .orb-fallback {
+  filter: saturate(1.2) brightness(var(--voice-light, 1));
+}
+
+/* ---------- Studio room ---------- */
+.session-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-2);
+}
+/* Sharp mode's switch sits on a small capsule of the deep glass, so its label stays legible on the
+   blue. */
+.session-heading > .switch {
+  grid-column: 1;
+  justify-self: start;
+  min-height: 40px;
+  padding: 0 16px 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight);
+  color: var(--ink);
+  font-size: 13px;
+}
+.session-heading > .session-time {
+  grid-column: 2;
+}
+.session-heading > .bar-button {
+  grid-column: 3;
+  justify-self: end;
+}
+.bar-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--frost-edge);
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+  background: var(--frost);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  color: var(--ink-deep);
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    transform 0.16s var(--ease-out);
+}
+/* A 44 px target around the 36 px pill. */
+.bar-button::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+@media (hover: hover) {
+  .bar-button:hover {
+    background: var(--frost-hover);
+    color: var(--ink-deep);
+    border-color: #fff;
+  }
+}
+.bar-button:active {
+  transform: scale(0.97);
+}
+/* The call's timer is a small chip of the deep glass, so its small figures stay legible on the blue. */
+.session-time,
+.sequence-caption .session-time {
+  background: var(--glass-tint-solid);
+  border-top-color: rgba(252, 255, 255, 0.4);
+  color: var(--ink);
+  font-size: 11px;
+}
+.session-center > p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.preview-banner {
+  color: var(--muted);
+  font-size: 11px;
+  padding: 10px 16px;
+}
+.orb-state-picker {
+  padding: 5px;
+}
+.orb-state-picker button {
+  color: var(--muted);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+}
+.orb-state-picker button[aria-pressed='true'] {
+  background: var(--white);
+  box-shadow: 0 1px 2px rgba(3, 50, 84, 0.2);
+  color: var(--ink-deep);
+}
+.preview-sequence {
+  padding: 24px 28px;
+}
+/* The example's play key is a white fill inside its card, in deep-blue ink. */
+.sequence-caption button {
+  background: rgba(252, 255, 255, 0.9);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 #fff;
+  color: var(--ink-deep);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+  border-radius: var(--radius-pill);
+}
+.sequence-words > .eyebrow {
+  color: var(--accent-ink);
+}
+.sequence-words > .eyebrow.who-founder {
+  color: var(--muted);
+}
+.sequence-words p {
+  color: var(--ink);
+}
+/* The sandbox replays the film's whole session, so its sentences run longer and the type steps down. */
+.preview-room .sequence-words p {
+  font-size: 21px;
+  line-height: 1.4;
+}
+.sequence-words p span,
+.sequence-brief dd span {
+  transition: opacity 0.25s;
+}
+.sequence-words p span:not(.is-spoken),
+.sequence-brief dd span:not(.is-spoken) {
+  opacity: 0.38;
+}
+.sequence-brief {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+}
+.sequence-brief > div {
+  display: grid;
+  grid-template-columns: 8.2em 1fr;
+  gap: 12px;
+  align-items: baseline;
+}
+.sequence-brief dt {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-ink);
+  transition: opacity 0.3s;
+}
+.sequence-brief > div:not(.is-spoken) dt {
+  opacity: 0.45;
+}
+.sequence-brief dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .preview-room .sequence-words p {
+    font-size: 18px;
+  }
+  .sequence-brief > div {
+    grid-template-columns: 7.4em 1fr;
+    gap: 10px;
+  }
+  .sequence-brief dd {
+    font-size: 16px;
+  }
+}
+.sequence-chapters button {
+  background: none;
+  border: 0;
+}
+.sequence-chapters button::before {
+  background: rgba(252, 255, 255, 0.24);
+}
+.sequence-chapters button > span {
+  background: var(--white);
+}
+.sequence-chapters button[aria-current='step']::before {
+  background: rgba(248, 196, 224, 0.5);
+}
+.live-words > span {
+  color: var(--accent-ink);
+}
+.live-words p {
+  color: var(--ink);
+}
+.sharp-example {
+  background: linear-gradient(160deg, rgba(240, 112, 94, 0.45), rgba(2, 52, 88, 0.84) 70%);
+  border-color: rgba(255, 196, 182, 0.6);
+}
+.sharp-example p {
+  color: var(--ink);
+}
+.sharp-example .eyebrow {
+  color: #ffd2c8;
+}
+/* The call's dock: a capsule of the deep glass, its keys inside it. */
+.session-controls {
+  border-radius: var(--radius-key);
+  background: var(--glass-sheen), var(--glass-tint-solid);
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  border-bottom-color: var(--glass-edge-low);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.session-controls:has(> :only-child) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* Backdrop blurs re-render every frame over the live background, which a
+   handset pays for while scrolling. Phones get the opaque versions above. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .session-controls {
+    background: var(--glass-sheen), var(--glass-tint);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: var(--glass-blur);
+  }
+}
+/* Its second key is a white fill inside it (the dock is the glass). */
+.session-controls .secondary-button {
+  background: rgba(252, 255, 255, 0.88);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (hover: hover) {
+  .session-controls .secondary-button:hover:not(:disabled) {
+    background: #fff;
+  }
+}
+.session-time::after {
+  background: var(--pink);
+}
+/* Ready to call: Call Tsuko is the one thing to do, with the opening line the
+   person picked under it and a quiet way out. */
+.call-cue {
+  max-width: 460px;
+  margin: 24px auto 0;
+  padding: 16px 20px;
+  border-radius: 20px;
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-edge-top);
+  background: var(--glass-sheen), var(--glass-tint-solid);
+  text-align: left;
+}
+.call-cue p {
+  margin: 8px 0 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+/* Short phones keep the line and Call Tsuko above the dock. */
+@media (max-height: 700px) {
+  .call-cue {
+    margin-top: 14px;
+    padding: 12px 18px;
+  }
+  .call-cue p {
+    font-size: 16px;
+  }
+}
+.live-cue {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: var(--serif);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.live-cue > span {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+/* A call fits the window. Tsuko's latest words show four lines, three on windows up to 700 px
+   tall or with the opening line under them, and two up to 600 px. The orb takes the height that
+   is left: each layout subtracts the words and whatever else it stacks from the room's height
+   (the window less the system bars an app draws over it), so the timer, the state, the words
+   and the controls are all in view without scrolling. The opening line under the words is
+   measured (--cue-space, set by CallRoom.tsx), because its length and the window decide how many
+   lines it takes. The scene title steps aside once the call is live (it stays for screen
+   readers), and longer replies scroll inside their card. */
+.voice-room {
+  --room-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --timer-row: 36px;
+  --reply-lines: 4;
+  --reply-size: 20px;
+  --reply-height: calc(var(--reply-lines) * var(--reply-size) * 1.45);
+  --cue-space: 0px;
+}
+@media (max-height: 700px) {
+  .voice-room {
+    --reply-lines: 3;
+  }
+}
+@media (max-height: 600px) {
+  .voice-room {
+    --reply-lines: 2;
+  }
+}
+.voice-room .session-center > .living-orb {
+  width: clamp(150px, calc(var(--room-height) - 434px - var(--timer-row)), 320px);
+}
+.voice-room:has(.live-words) .session-center > .living-orb {
+  width: clamp(
+    110px,
+    calc(var(--room-height) - 375px - var(--reply-height) - var(--cue-space)),
+    320px
+  );
+}
+/* When it all fits, the page ends where the controls begin, so a live call doesn't scroll. */
+.voice-room:has(.live-words) {
+  padding-bottom: calc(70px + max(12px, env(safe-area-inset-bottom)));
+}
+/* On a short window the ready screen leaves out the timer, which shows once the call starts, and
+   gives its row to the orb. With an opening line, a window up to 600 px tall also leaves out the
+   hint under the title: the state above it says where the call is, and the call's first card
+   repeats the hint. */
+@media (max-height: 700px) {
+  .voice-room:not(:has(.live-words)) {
+    --timer-row: 0px;
+  }
+  .voice-room:not(:has(.live-words)) .session-heading {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .voice-room:has(.call-cue) .session-center > p:not(.small) {
+    display: none;
+  }
+}
+/* With the opening line on the ready screen, the orb gives way so everything clears the dock. */
+.voice-room:has(.call-cue) .session-center > .living-orb {
+  width: clamp(96px, calc(var(--room-height) - 539px - var(--timer-row)), 320px);
+}
+@media (min-width: 761px) {
+  .voice-room:has(.call-cue) .session-center > .living-orb {
+    width: clamp(110px, calc(var(--room-height) - 514px - var(--timer-row)), 440px);
+  }
+}
+/* Out of sight, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.voice-room .live-words {
+  margin-top: 16px;
+  padding: 16px 18px;
+}
+.voice-room .live-words p {
+  font-size: var(--reply-size);
+  line-height: 1.45;
+  max-height: var(--reply-height);
+}
+.voice-room .live-words p.has-more {
+  -webkit-mask-image: linear-gradient(#000 65%, transparent);
+  mask-image: linear-gradient(#000 65%, transparent);
+}
+/* Once the card has scrolled along with Tsuko's voice, the words above fade out too. */
+.voice-room .live-words p.has-earlier {
+  -webkit-mask-image: linear-gradient(transparent, #000 30%);
+  mask-image: linear-gradient(transparent, #000 30%);
+}
+.voice-room .live-words p.has-earlier.has-more {
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 65%, transparent);
+}
+@media (min-width: 761px) {
+  .voice-room {
+    --reply-size: 23px;
+  }
+  .voice-room .session-center > .living-orb {
+    width: clamp(180px, calc(var(--room-height) - 484px - var(--timer-row)), 440px);
+  }
+  .voice-room:has(.live-words) .session-center > .living-orb {
+    width: clamp(
+      96px,
+      calc(var(--room-height) - 401px - var(--reply-height) - var(--cue-space)),
+      440px
+    );
+  }
+  .voice-room:has(.live-words) {
+    padding-bottom: calc(70px + max(18px, env(safe-area-inset-bottom)));
+  }
+  .voice-room .live-words {
+    padding: 22px 28px;
+  }
+}
+/* A chosen opening line waits under Tsuko's greeting where there is room for it. Windows up to
+   700 px tall show it on the ready screen only. */
+@media (min-height: 701px) {
+  .voice-room:has(.live-cue) {
+    --reply-lines: 3;
+  }
+}
+@media (max-height: 700px) {
+  .live-cue {
+    display: none;
+  }
+}
+/* A phone held sideways has no room to stack the orb above Tsuko's words, so the bar slims down
+   and the orb moves beside the words. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .in-conversation .topbar {
+    height: 60px;
+  }
+  .in-conversation .wordmark {
+    font-size: 30px;
+  }
+  .voice-room {
+    padding-top: 8px;
+  }
+  /* The marks keep their row; the hint under them gives way (screen readers still hear each mark). */
+  .voice-room .marks-line {
+    display: none;
+  }
+  .voice-room:has(.live-words) .session-center {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 20px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .voice-room:has(.live-words) .session-center > .living-orb {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 96px;
+    margin: 0 auto;
+  }
+  .voice-room:has(.live-words) .session-center > .presence-label {
+    grid-column: 1;
+    grid-row: 2;
+    margin-bottom: 0;
+  }
+  .voice-room:has(.live-words) .session-center > .live-words {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+  .voice-room:has(.live-words) .session-center > p:not(.small) {
+    display: none;
+  }
+  .voice-room:has(.live-words) .session-center .live-words {
+    padding: 14px 18px;
+  }
+  .voice-room {
+    --reply-lines: 3;
+    --reply-size: 16px;
+  }
+  /* Before the call and as it closes, the orb and its state sit beside the words and Call Tsuko. */
+  .voice-room:not(:has(.live-words)) .session-center {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 28px;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .voice-room:not(:has(.live-words)) .session-center > .living-orb {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: end;
+    width: 112px;
+    margin: 0 auto;
+  }
+  .voice-room:not(:has(.live-words)) .session-center > .presence-label {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+    align-self: start;
+  }
+  .voice-room:not(:has(.live-words)) .session-center > :not(.living-orb, .presence-label) {
+    grid-column: 2;
+  }
+  /* The ready screen's title and opening line take a little less room beside the orb. */
+  .voice-room .session-title {
+    font-size: 26px;
+  }
+  .call-cue {
+    margin-top: 10px;
+    padding: 10px 16px;
+  }
+  /* The fade covers only the band above Cancel, so Call Tsuko stays clear of it. */
+  .voice-room .session-bottom::before {
+    height: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+/* The smallest phones held sideways show two lines of Tsuko's words, as short windows do upright. */
+@media (orientation: landscape) and (max-height: 380px) {
+  .voice-room {
+    --reply-lines: 2;
+  }
+}
+/* The floating call controls cover the foot of the page, so the ground rules shown before the
+   call step aside while it is live. */
+.session-controls + .session-footnote {
+  display: none;
+}
+/* The page footer steps aside too while the call controls float at the bottom: its links are on
+   the home screen and in the dialogs. */
+.app-shell:has(.session-controls) footer {
+  display: none;
+}
+
+/* Under the dock the blue deepens, so the words above it fade into the ground's own depth. */
+.session-bottom::before {
+  background: linear-gradient(to top, rgba(3, 92, 132, 0.92) 30%, rgba(3, 92, 132, 0));
+}
+
+/* ---------- Film ---------- */
+.film-screen {
+  background: #000;
+  box-shadow:
+    var(--glass-highlight),
+    0 40px 100px -30px #000;
+}
+.film-play {
+  background: var(--frost);
+  border-color: var(--frost-edge);
+  color: var(--ink-deep);
+}
+.film-copy > p {
+  color: var(--muted);
+}
+.film-copy .film-disclosure {
+  color: var(--muted-2);
+}
+
+/* ---------- Small words over the open ground ---------- */
+/* On the bright ground small type sits on glass: the call room's and the example's hints, the ground
+   rules under a call, and the lines and notes round the page after a call each sit on a small card
+   of the deep glass, so they keep at least 4.5 : 1. */
+.session-center > p:not(.presence-label),
+.session-footnote,
+.reflection > .lead,
+.reflection > .small {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 16px 9px;
+  border-radius: 16px;
+  background: var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight);
+  color: var(--ink);
+}
+.session-center > p:not(.presence-label),
+.session-footnote {
+  margin-inline: auto;
+}
+
+/* ---------- After the conversation ---------- */
+.outcome-card {
+  background: var(--glass-sheen), var(--glass-bg-strong);
+}
+/* The two disclosures are cards of the deep glass; the card inside an open one is a fill. */
+.feedback-section {
+  padding: 0 16px;
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  border-bottom-color: var(--glass-edge-low);
+  border-radius: 20px;
+  background: var(--glass-sheen), var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+.feedback-section .feedback-card {
+  background: rgba(2, 40, 70, 0.28);
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* The ways back are capsules of white frost in deep-blue ink. */
+.reflection > .text-button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--frost-edge);
+  border-radius: var(--radius-pill);
+  background: var(--frost);
+  box-shadow: var(--glass-highlight), var(--key-shadow);
+  color: var(--ink-deep);
+}
+@media (hover: hover) {
+  .reflection > .text-button:hover:not(:disabled) {
+    background: var(--frost-hover);
+    color: var(--ink-deep);
+  }
+}
+.outcome-card > p {
+  color: var(--muted);
+}
+.feedback-section {
+  border-color: var(--line);
+}
+.success-mark {
+  background: rgba(216, 57, 149, 0.3);
+  color: var(--accent-ink);
+  border: 1px solid rgba(248, 196, 224, 0.55);
+}
+.rating-labels {
+  color: var(--muted-2);
+}
+.note-authorship {
+  border: 1px solid rgba(248, 196, 224, 0.45);
+  color: var(--accent-ink);
+  font-size: 11px;
+}
+.field-count {
+  color: var(--muted-2);
+}
+.history-item {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .history-item:hover {
+    background: var(--glass-sheen), var(--glass-bg-strong);
+    border-color: rgba(252, 255, 255, 0.45);
+  }
+}
+.history-item .small {
+  color: var(--muted-2);
+}
+.history-next-step {
+  color: var(--accent-ink);
+  font-weight: 400;
+}
+.history-data > summary,
+.diagnostic-details summary,
+.feedback-section > summary {
+  color: var(--accent-ink);
+}
+/* Disclosures open with a chevron that turns, not the browser's triangle. */
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 10px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-0.15em) rotate(45deg);
+  transition: transform 0.2s var(--ease-out);
+}
+details[open] > summary::after {
+  transform: translateY(0.1em) rotate(225deg);
+}
+/* The end-of-call sections are full-width rows, so their chevron sits at the end of the row. */
+.feedback-section > summary {
+  position: relative;
+  padding-right: 32px;
+}
+.feedback-section > summary::after {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin: -5px 0 0;
+}
+.delete-confirm {
+  background: linear-gradient(135deg, rgba(216, 57, 90, 0.42), rgba(2, 52, 88, 0.92) 70%);
+  border-color: rgba(255, 186, 206, 0.6);
+}
+.unsaved-close {
+  background: rgba(3, 58, 94, 0.97);
+}
+.connection-summary.is-ready {
+  border-color: rgba(248, 196, 224, 0.5);
+}
+.connection-summary.is-ready > span {
+  color: var(--accent-ink);
+  background: rgba(216, 57, 149, 0.25);
+}
+.connection-summary > span {
+  background: rgba(216, 57, 90, 0.35);
+  color: #ffe1ea;
+}
+.check-pass {
+  color: var(--ink);
+}
+.check-fail {
+  color: #ffd6e2;
+}
+.connection-checks li {
+  border-color: var(--line);
+}
+.connection-result {
+  background: rgba(2, 36, 62, 0.5);
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 14px;
+}
+.access-allowance strong {
+  color: var(--ink);
+}
+.access-allowance strong small {
+  color: var(--muted);
+}
+.session-cue p {
+  color: var(--ink);
+}
+.form-notice {
+  color: #ffd6e2;
+}
+.form-notice.is-info {
+  color: var(--muted);
+}
+
+/* ---------- Modal ---------- */
+/* A sheet of thick glass: the deep blue with the same edge as every glass surface, more
+   body so long text stays easy to read, and a scrim that only deepens and softens the page behind.
+   Its head and foot are fills that fade into the sheet instead of hairlines. */
+.modal {
+  background: var(--glass-sheen), rgba(3, 58, 94, 0.92);
+  border: 1px solid var(--glass-edge);
+  border-top-color: var(--glass-edge-top);
+  border-bottom-color: var(--glass-edge-low);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 30px 64px -24px rgba(2, 30, 60, 0.7);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  backdrop-filter: var(--sheet-frost);
+  color: var(--ink);
+}
+.modal::backdrop {
+  background: rgba(3, 50, 84, 0.4);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.modal-head {
+  background: rgb(5, 64, 100);
+  border-bottom: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.modal-head::after,
+.modal-footer::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 24px;
+  pointer-events: none;
+}
+.modal-head::after {
+  top: 100%;
+  background: linear-gradient(rgb(5, 64, 100), rgba(5, 64, 100, 0));
+}
+.modal-footer::before {
+  bottom: 100%;
+  background: linear-gradient(0deg, rgb(4, 60, 96), rgba(4, 60, 96, 0));
+}
+.modal-head h2 {
+  color: var(--ink);
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  font-weight: 600;
+}
+.icon-button {
+  color: var(--ink);
+  background: var(--glass-fill-2);
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.3);
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    background: rgba(252, 255, 255, 0.24);
+    border-top-color: rgba(255, 255, 255, 0.5);
+    color: var(--ink);
+  }
+}
+.install-steps svg {
+  color: var(--accent-ink);
+}
+/* Your access: the account's quieter actions share one wrapping row. */
+.access-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  margin-top: 8px;
+}
+/* Sign-in and Before we begin say plainly what this is and what happens next. */
+.access-intro {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.inline-link {
+  padding: 0;
+  min-height: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.language-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 24px;
+  border: 1px solid transparent;
+  border-top-color: rgba(255, 255, 255, 0.24);
+  background: var(--glass-fill);
+  font-size: 13px;
+  color: var(--ink);
+}
+.language-choice .segmented {
+  background: rgba(2, 30, 55, 0.4);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+}
+.language-choice .segmented button {
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  font-size: 12px;
+}
+.modal-footer {
+  background: rgb(4, 60, 96);
+  border-top: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.modal-footer > .next-steps {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* ---------- Responsive and preferences ---------- */
+@media (max-width: 760px) {
+  .orb-state-picker button {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .living-orb .orb-halo {
+    opacity: 0.6 !important;
+    transform: none !important;
+  }
+  .living-orb.is-closing .orb-halo,
+  .living-orb.is-closing .orb-fallback {
+    opacity: 0 !important;
+    transition: none;
+  }
+}
+/* Increased contrast: full white text, deeper glass, clear edges and a calmer, plainer ground. */
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--white);
+    --muted-2: var(--white);
+    --glass-tint: rgba(2, 44, 76, 0.86);
+    --glass-tint-solid: rgba(2, 44, 76, 0.92);
+    --glass-line: rgba(255, 255, 255, 0.7);
+    --line: rgba(255, 255, 255, 0.45);
+  }
+  .page-light {
+    opacity: 0.5;
+  }
+}
+
+/* Report a problem: four reasons in two rows. */
+.report-reasons {
+  flex-wrap: wrap;
+}
+.report-reasons button {
+  flex: 1 1 calc(50% - 6px);
+}
+
+/* Reports, for operators: one card per report, its saved conversation folded away. */
+.report-list {
+  display: grid;
+  gap: 14px;
+}
+.report-item {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  min-width: 0;
+}
+.report-note {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.report-item details {
+  display: grid;
+  gap: 10px;
+}
+.report-item summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+.report-id {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Reduced transparency ---------- */
+/* Last, so it wins over every surface defined above: solid surfaces, no blur. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .preview-sequence,
+  .live-words,
+  .history-item,
+  .decision-note,
+  .orb-state-picker,
+  .preview-banner,
+  .notice,
+  .modal,
+  .modal-head,
+  .modal-footer,
+  .session-controls {
+    background: var(--bg-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .topbar,
+  .topbar.is-scrolled {
+    background: var(--white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .secondary-button,
+  .bar-button {
+    background: var(--white);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

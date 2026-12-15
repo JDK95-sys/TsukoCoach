@@ -1,0 +1,1233 @@
+/* Motion: entrances, scroll reveals, hover and press feedback, and the orb's
+   state choreography. Loaded after layout.css, before theme.css and marks.css.
+   Everything animates transform and opacity, hides its initial state only
+   inside keyframes, and defers to prefers-reduced-motion. */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-glass: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.28, 0.52, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Screens build on one beat: each part comes in a beat or more after the one before it. */
+  --beat: 70ms;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+@keyframes rise-soft {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes line-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 110%, 0) rotate(1.2deg);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0);
+  }
+}
+@keyframes materialise {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) translate3d(0, 14px, 0);
+    filter: blur(28px) brightness(1.6);
+  }
+  55% {
+    filter: blur(4px) brightness(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+    filter: blur(0) brightness(1);
+  }
+}
+@keyframes halo-breathe {
+  0%,
+  100% {
+    transform: scale(0.98);
+    opacity: 0.62;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+}
+@keyframes ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ring-pulse {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+@keyframes dot-pulse {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+@keyframes dot-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+}
+@keyframes dot-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dot-speak {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes modal-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.985);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes backdrop-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes controls-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+}
+@keyframes words-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+@keyframes word-rise {
+  from {
+    transform: translate3d(0, 110%, 0);
+  }
+}
+@keyframes screen-leave {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0);
+  }
+}
+@keyframes screen-leave-back {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+}
+@keyframes clear-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+@keyframes controls-out {
+  to {
+    opacity: 0;
+    transform: translate3d(-50%, 12px, 0) scale(0.97);
+  }
+}
+@keyframes horizon-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.15);
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sharp-edge {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+/* ---------- Scroll reveal ---------- */
+[data-reveal='out'] {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+}
+[data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.95s var(--ease-out),
+    transform 0.95s var(--ease-out);
+}
+[data-reveal='out'] > [data-reveal-item] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+[data-reveal='in'] > [data-reveal-item] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 90ms + 80ms);
+}
+[data-reveal='out'] .prompt-grid > .prompt-card {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+[data-reveal='in'] .prompt-grid > .prompt-card {
+  opacity: 1;
+  transition:
+    opacity 0.8s var(--ease-out),
+    transform 0.8s var(--ease-out),
+    border-color 0.4s,
+    background 0.4s,
+    box-shadow 0.6s;
+  transition-delay: calc(var(--i, 0) * 90ms + 80ms), calc(var(--i, 0) * 90ms + 80ms), 0s, 0s, 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-reveal] > [data-reveal-item],
+  [data-reveal] .prompt-grid > .prompt-card {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ---------- Screens: one leaves on the beat, then the next comes in ---------- */
+/* App.tsx holds the leaving screen for its exit. It moves the way the person is going: up and away
+   into a deeper screen, down when coming back. */
+.main-panel[data-leaving] > section {
+  animation: screen-leave 0.2s var(--ease-in) both;
+  pointer-events: none;
+}
+.main-panel[data-leaving='back'] > section {
+  animation-name: screen-leave-back;
+}
+
+/* ---------- Titles rise word by word from their baseline ---------- */
+.word {
+  display: inline-block;
+  overflow: hidden;
+  padding-block: 0.12em;
+  margin-block: -0.12em;
+  vertical-align: top;
+}
+.word > span {
+  display: inline-block;
+  animation: word-rise 0.75s var(--ease-out) both;
+  animation-delay: calc(var(--words-at, 0s) + var(--w) * 55ms);
+}
+
+/* ---------- Home: entrance choreography ---------- */
+/* The access note is reserved so the hero never shifts when /api/status answers. */
+.studio-hero .availability-note {
+  min-height: 2.4em;
+}
+/* The bar comes in once, with the page: it stays put as screens change, so it never replays. */
+.topbar {
+  animation: fade-down 0.7s var(--ease-out) both;
+}
+.hero-kicker {
+  animation: rise-soft 0.8s var(--ease-out) 0.12s both;
+}
+.hero-copy {
+  animation: none;
+}
+.hero-copy h1 .line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+}
+.hero-copy h1 .line > span {
+  display: block;
+  animation: line-reveal 1.05s var(--ease-out) both;
+}
+.hero-copy h1 .line:nth-child(1) > span {
+  animation-delay: 0.22s;
+}
+.hero-copy h1 .line:nth-child(2) > span {
+  animation-delay: 0.34s;
+}
+.hero-copy .lead {
+  animation: rise 0.9s var(--ease-out) 0.5s both;
+}
+.hero-actions {
+  animation: rise 0.9s var(--ease-out) 0.6s both;
+}
+.availability-note {
+  animation: rise-soft 0.9s var(--ease-out) 0.8s both;
+}
+.starting-points,
+.conversation-promise,
+.quiet-note {
+  animation: none;
+}
+
+/* ---------- Topbar: compact glass once scrolled ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  /* Layout height never changes on scroll: a shrinking bar would shift the whole page. */
+  transition:
+    border-color 0.5s,
+    -webkit-backdrop-filter 0.5s,
+    backdrop-filter 0.5s;
+}
+.topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: 0 10px 40px -20px rgba(2, 40, 72, 0.6);
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+  pointer-events: none;
+}
+.topbar.is-scrolled {
+  border-bottom-color: rgba(255, 255, 255, 0.5);
+}
+.topbar.is-scrolled::before {
+  opacity: 1;
+}
+.topbar .wordmark {
+  transition:
+    font-size 0.5s var(--ease-glass),
+    letter-spacing 0.5s var(--ease-glass);
+}
+.topbar.is-scrolled .wordmark {
+  font-size: 30px;
+  letter-spacing: -1.8px;
+}
+.studio-nav button,
+.account-button {
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s,
+    transform 0.4s var(--ease-spring);
+}
+.studio-nav button:active:not(:disabled),
+.account-button:active {
+  transform: scale(0.96);
+}
+.account-button {
+  position: relative;
+}
+.account-button > svg {
+  transition: transform 0.4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .account-button:hover > svg {
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 760px) {
+  .topbar.is-scrolled .wordmark {
+    font-size: 26px;
+  }
+}
+
+/* ---------- Buttons ---------- */
+.primary-button,
+.secondary-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translate3d(var(--pull-x, 0px), calc(var(--pull-y, 0px) + var(--lift, 0px)), 0);
+  transition:
+    transform 0.55s var(--ease-spring),
+    box-shadow 0.5s var(--ease-out),
+    background 0.35s,
+    border-color 0.35s,
+    color 0.35s,
+    opacity 0.3s;
+}
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled) {
+    --lift: -2px;
+    transform: translate3d(var(--pull-x, 0px), calc(var(--pull-y, 0px) + var(--lift, 0px)), 0);
+  }
+}
+.primary-button:active:not(:disabled),
+.secondary-button:active:not(:disabled) {
+  transform: translate3d(var(--pull-x, 0px), var(--pull-y, 0px), 0) scale(0.965);
+  transition-duration: 0.12s;
+}
+.primary-button::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(138, 217, 245, 0.4) 50%,
+    transparent 62%
+  );
+  transform: translate3d(-70%, 0, 0);
+  transition: transform 0s;
+  opacity: 0;
+}
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled)::after {
+    transform: translate3d(70%, 0, 0);
+    opacity: 1;
+    transition:
+      transform 1.1s var(--ease-out),
+      opacity 0.2s;
+  }
+}
+.primary-button > svg,
+.secondary-button > svg {
+  transition: transform 0.45s var(--ease-spring);
+}
+@media (hover: hover) {
+  .primary-button:hover:not(:disabled) > svg:last-child {
+    transform: translateX(3px);
+  }
+  .primary-button:hover:not(:disabled) > svg:first-child {
+    transform: scale(1.08);
+  }
+}
+.primary-button[aria-busy='true'],
+.secondary-button[aria-busy='true'] {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    rgba(4, 122, 168, 0.16) 50%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.text-button {
+  position: relative;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  background-position: 0 calc(100% - 2px);
+  transition:
+    background-size 0.5s var(--ease-out),
+    color 0.3s;
+}
+@media (hover: hover) {
+  .text-button:hover:not(:disabled) {
+    background-size: 100% 1px;
+  }
+}
+/* A back link's arrow leans the way it points. */
+.back-link > span {
+  display: inline-block;
+  transition: transform 0.45s var(--ease-spring);
+}
+@media (hover: hover) {
+  .back-link:hover:not(:disabled) > span {
+    transform: translateX(-3px);
+  }
+}
+.icon-button {
+  transition:
+    background 0.3s,
+    transform 0.4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .icon-button:hover {
+    transform: rotate(90deg);
+  }
+}
+.icon-button:active {
+  transform: rotate(90deg) scale(0.9);
+}
+.segmented button {
+  transition:
+    background 0.35s var(--ease-out),
+    color 0.3s,
+    transform 0.3s var(--ease-spring);
+}
+.segmented button:active {
+  transform: scale(0.95);
+}
+.rating button,
+.reuse-options button,
+.orb-state-picker button,
+.sequence-chapters button {
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s,
+    transform 0.4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .rating button:hover,
+  .reuse-options button:hover {
+    transform: translateY(-2px);
+  }
+}
+.rating button:active,
+.reuse-options button:active,
+.orb-state-picker button:active {
+  transform: scale(0.93);
+}
+.rating button[aria-pressed='true'] {
+  transform: scale(1.08);
+}
+
+/* ---------- Prompt cards: light follows the pointer ---------- */
+.prompt-card {
+  --mx: 50%;
+  --my: 50%;
+  position: relative;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    transform 0.6s var(--ease-out),
+    border-color 0.4s,
+    background 0.4s,
+    box-shadow 0.6s var(--ease-out);
+}
+.prompt-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-out);
+}
+.prompt-card.chosen::before {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .prompt-card:hover::before {
+    opacity: 1;
+  }
+  .prompt-card:hover {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+.prompt-card:active {
+  transform: translate3d(0, -1px, 0) scale(0.99);
+  transition-duration: 0.15s;
+}
+.starter {
+  animation: rise 0.6s var(--ease-out) both;
+}
+
+/* ---------- Orb: state choreography ---------- */
+button.living-orb:disabled {
+  cursor: default;
+}
+button.living-orb:disabled:not([data-state='muted']) {
+  opacity: 1;
+}
+.living-orb {
+  --orb-r: 39%;
+  --orb-cy: 44.2%;
+}
+.living-orb .orb-halo,
+.living-orb .orb-ring,
+.living-orb .orb-pulse {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  width: calc(var(--orb-r) * 2);
+  aspect-ratio: 1;
+  left: calc(50% - var(--orb-r));
+  top: calc(var(--orb-cy) - var(--orb-r));
+}
+.living-orb .orb-halo {
+  z-index: -1;
+  inset: auto;
+  width: calc(var(--orb-r) * 2.9);
+  left: calc(50% - var(--orb-r) * 1.45);
+  top: calc(var(--orb-cy) - var(--orb-r) * 1.45);
+  background: radial-gradient(
+    circle,
+    rgba(252, 255, 255, 0.3) 0,
+    rgba(138, 217, 245, 0.17) 32%,
+    transparent 64%
+  );
+}
+.living-orb .orb-ring {
+  z-index: 2;
+  -webkit-mask: radial-gradient(
+    circle,
+    transparent 0 calc(50% - 2.2px),
+    #000 calc(50% - 1.2px) calc(50% - 0.4px),
+    transparent 50%
+  );
+  mask: radial-gradient(
+    circle,
+    transparent 0 calc(50% - 2.2px),
+    #000 calc(50% - 1.2px) calc(50% - 0.4px),
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+.living-orb .orb-pulse {
+  z-index: 2;
+  border: 1px solid rgba(252, 255, 255, 0.8);
+  opacity: 0;
+}
+.living-orb[data-state='listening'] .orb-halo {
+  opacity: 0.78;
+  animation: halo-breathe 4.4s ease-in-out infinite;
+}
+.living-orb[data-state='listening'] .orb-pulse {
+  animation: ring-pulse 3.2s var(--ease-out) infinite;
+}
+.living-orb[data-state='thinking'] .orb-halo {
+  opacity: 0.7;
+  transform: scale(1);
+}
+.living-orb[data-state='thinking'] .orb-ring {
+  opacity: 0.9;
+  animation: ring-spin 2.6s linear infinite;
+}
+.living-orb[data-state='muted'] .orb-surface {
+  filter: saturate(0.6);
+  transition: filter 0.8s;
+}
+.living-orb .orb-surface {
+  transition: filter 0.8s;
+}
+[data-sharp='true'] .living-orb .orb-halo {
+  background: radial-gradient(
+    circle,
+    rgba(240, 112, 94, 0.3) 0,
+    rgba(216, 57, 149, 0.17) 32%,
+    transparent 64%
+  );
+}
+[data-sharp='true'] .living-orb .orb-pulse {
+  border-color: #ffd2c8;
+}
+.sharp-edge {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  width: calc(var(--orb-r) * 2);
+  aspect-ratio: 1;
+  left: calc(50% - var(--orb-r));
+  top: calc(var(--orb-cy) - var(--orb-r));
+  border: 1.5px solid #ffd2c8;
+  opacity: 0;
+  animation: sharp-edge 1.1s var(--ease-out) both;
+}
+/* A call connecting: one thin ring of warm white light leaves the orb's edge
+   (radius 30 % of the box) and fades as it reaches 1.35 radii. One beat, then
+   the voice takes over. Keyed by the ignition count, so each one replays. */
+@keyframes orb-ignite {
+  from {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.orb-ignite {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  width: 60%;
+  aspect-ratio: 1;
+  left: 20%;
+  top: calc(var(--orb-cy) - 30%);
+  border: 1px solid #fff;
+  box-shadow:
+    0 0 6px rgba(248, 196, 224, 0.55),
+    inset 0 0 6px rgba(248, 196, 224, 0.35);
+  opacity: 0;
+  animation: orb-ignite 0.9s var(--ease-out) both;
+}
+button.living-orb:active {
+  transform: scale(0.985);
+  transition-duration: 0.15s;
+}
+.session-center > .living-orb {
+  animation: rise 1s var(--ease-out) var(--beat) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .living-orb .orb-ring,
+  .living-orb .orb-pulse,
+  .sharp-edge,
+  .orb-ignite {
+    display: none;
+  }
+}
+
+/* ---------- Presence label ---------- */
+.presence-label > span {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: background 0.4s;
+}
+.presence-label.state-listening > span {
+  animation: dot-pulse 2.2s ease-in-out infinite;
+}
+.presence-label.state-listening > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dot-ping 2.2s var(--ease-out) infinite;
+}
+.presence-label.state-thinking > span {
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  width: 8px;
+  height: 8px;
+  animation: dot-orbit 1s linear infinite;
+}
+.presence-label.state-speaking > span {
+  border-radius: 2px;
+  width: 3px;
+  height: 10px;
+  animation: dot-speak 0.6s ease-in-out infinite;
+}
+.presence-label.state-speaking > span::before,
+.presence-label.state-speaking > span::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  animation: dot-speak 0.6s ease-in-out infinite;
+}
+.presence-label.state-speaking > span::before {
+  left: -5px;
+  animation-delay: -0.2s;
+}
+.presence-label.state-speaking > span::after {
+  left: 5px;
+  animation-delay: -0.4s;
+}
+.presence-label.state-muted > span {
+  opacity: 0.4;
+}
+.presence-label {
+  animation: words-in 0.5s var(--ease-out) calc(var(--beat) * 2) both;
+}
+
+/* ---------- Studio room ---------- */
+/* The room builds on the beat: the bar, the orb, its state, the title word by word, the hint, the
+   way in, then the controls. When the call connects the orb lights (Orb.tsx) and the talking room
+   comes in around it the same way. */
+.session-layout {
+  animation: none;
+}
+.session-heading {
+  animation: fade-down 0.7s var(--ease-out) both;
+}
+.session-heading > .switch,
+.session-heading > .bar-button {
+  animation: fade-down 0.6s var(--ease-out) var(--beat) both;
+}
+.session-title {
+  animation: rise 0.9s var(--ease-out) calc(var(--beat) * 3) both;
+}
+.voice-room .session-title {
+  --words-at: calc(var(--beat) * 3);
+  animation: none;
+}
+.session-center > p {
+  animation: rise-soft 0.9s var(--ease-out) calc(var(--beat) * 5) both;
+}
+.call-cue {
+  animation: rise-soft 0.8s var(--ease-out) calc(var(--beat) * 7) both;
+}
+.session-center > .sharp-example,
+.session-bottom > .session-footnote {
+  animation: rise-soft 0.8s var(--ease-out) calc(var(--beat) * 9) both;
+}
+.session-controls {
+  animation: controls-in 0.8s var(--ease-spring) calc(var(--beat) * 8) both;
+}
+.voice-room .marks-track {
+  animation: rise-soft 0.8s var(--ease-out) calc(var(--beat) * 5) both;
+}
+.voice-room:has(.live-words) .session-controls {
+  animation-delay: calc(var(--beat) * 4);
+}
+/* The call closes: the talking room fades away around the orb as it exhales into its line of
+   light. Nothing unmounts before the next page, so the orb never moves while it closes. */
+.voice-room.is-closing .session-heading,
+.voice-room.is-closing .marks-track,
+.voice-room.is-closing .live-words {
+  animation: clear-out 0.26s var(--ease-in) both;
+}
+.voice-room.is-closing .live-words {
+  animation-delay: 40ms;
+}
+.voice-room.is-closing .session-controls {
+  animation: controls-out 0.24s var(--ease-in) both;
+}
+.session-time {
+  position: relative;
+  overflow: hidden;
+}
+.session-time::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 4px;
+  height: 1px;
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  transition: transform 1s linear;
+  opacity: 0.8;
+}
+.live-words {
+  animation: rise 0.8s var(--ease-out) calc(var(--beat) * 3) both;
+}
+.live-words p {
+  animation: words-in 0.6s var(--ease-out) both;
+}
+.live-words > span {
+  display: inline-block;
+  transition: color 0.4s;
+}
+.preview-sequence {
+  animation: rise 0.9s var(--ease-out) 0.25s both;
+}
+.sequence-words {
+  animation: words-in 0.6s var(--ease-out) both;
+}
+.sequence-chapters button > span {
+  transition: transform 0.12s linear;
+}
+.orb-state-picker {
+  animation: rise-soft 0.8s var(--ease-out) 0.2s both;
+}
+.switch > span {
+  transition:
+    background 0.4s var(--ease-out),
+    border-color 0.4s;
+}
+.switch > span::after {
+  transition:
+    transform 0.45s var(--ease-spring),
+    background 0.4s;
+}
+.switch:active:not(:disabled) > span::after {
+  transform: scaleX(1.15);
+}
+.switch.on:active:not(:disabled) > span::after {
+  transform: translateX(15px) scaleX(1.15);
+}
+.voice-widget {
+  animation: rise 0.8s var(--ease-out) calc(var(--beat) * 6) both;
+}
+.preview-banner {
+  animation: rise-soft 0.8s var(--ease-out) 0.2s both;
+}
+
+/* ---------- Film ---------- */
+.film-preview {
+  animation: none;
+}
+.film-heading {
+  animation: fade-down 0.7s var(--ease-out) both;
+}
+.film-screen {
+  animation: materialise 1.3s var(--ease-out) 0.05s backwards;
+  transition:
+    transform 0.9s var(--ease-glass),
+    box-shadow 0.9s;
+}
+.film-preview.is-playing .film-screen {
+  transform: scale(1.015);
+}
+.film-preview.is-playing .film-copy {
+  opacity: 0.55;
+  transition: opacity 1s;
+}
+.film-copy {
+  transition: opacity 0.6s;
+}
+.film-copy > * {
+  animation: rise 0.9s var(--ease-out) both;
+}
+.film-copy > :nth-child(1) {
+  animation-delay: 0.25s;
+}
+.film-copy > :nth-child(2) {
+  animation-delay: 0.33s;
+}
+.film-copy > :nth-child(3) {
+  animation-delay: 0.41s;
+}
+.film-copy > :nth-child(4) {
+  animation-delay: 0.49s;
+}
+.film-copy > :nth-child(5) {
+  animation-delay: 0.57s;
+}
+.film-play {
+  transition:
+    background 0.35s,
+    transform 0.5s var(--ease-spring);
+}
+@media (hover: hover) {
+  .film-play:hover:not(:disabled) {
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+.film-play:active:not(:disabled) {
+  transform: translateX(-50%) scale(0.97);
+}
+.film-play > svg {
+  transition: transform 0.4s var(--ease-spring);
+}
+@media (hover: hover) {
+  .film-play:hover:not(:disabled) > svg {
+    transform: translateX(2px);
+  }
+}
+
+/* ---------- After the conversation ---------- */
+/* The line of light the call closed on leads in (Reflection.tsx carries it over from the orb), the
+   title rises from it line by line, and the page follows on the beat. */
+.reflection > .horizon {
+  width: min(240px, 46%);
+  height: 1px;
+  margin: 0 0 30px;
+  border-radius: 1px;
+  /* The orb's held line, as it closed: a white core with a soft pink glow, full in the middle. */
+  background: linear-gradient(90deg, transparent, #fcffff 22%, #fcffff 78%, transparent);
+  box-shadow: 0 0 6px 1px rgba(248, 196, 224, 0.45);
+  animation: horizon-in 0.9s var(--ease-out) both;
+}
+.reflection > .horizon.is-handed {
+  animation: none;
+}
+.reflection > * {
+  animation: rise 0.9s var(--ease-out) both;
+}
+.reflection > h1 {
+  animation: none;
+}
+.reflection > h1 .line {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.14em;
+  margin-block: -0.14em;
+}
+.reflection > h1 .line > span {
+  display: block;
+  animation: line-reveal 1.05s var(--ease-out) calc(var(--beat) * 4) both;
+}
+.reflection > h1 .line:nth-child(2) > span {
+  animation-delay: calc(var(--beat) * 6);
+}
+.reflection > :nth-child(3) {
+  animation-delay: calc(var(--beat) * 7);
+}
+.reflection > :nth-child(4) {
+  animation-delay: calc(var(--beat) * 8);
+}
+.reflection > :nth-child(5) {
+  animation-delay: calc(var(--beat) * 9);
+}
+.reflection > :nth-child(6) {
+  animation-delay: calc(var(--beat) * 10);
+}
+.reflection > :nth-child(n + 7) {
+  animation-delay: calc(var(--beat) * 11);
+}
+.feedback-section > summary {
+  transition: color 0.3s;
+}
+.feedback-card {
+  animation: rise 0.6s var(--ease-out) both;
+}
+.success-mark {
+  animation: materialise 0.9s var(--ease-spring) both;
+}
+
+/* ---------- Modal ---------- */
+.modal[open] {
+  animation: modal-in 0.46s var(--ease-spring) both;
+}
+.modal[open]::backdrop {
+  animation: backdrop-in 0.4s var(--ease-out) both;
+}
+.modal.is-closing[open] {
+  animation: modal-out 0.24s var(--ease-in-out) both;
+  pointer-events: none;
+}
+.modal.is-closing[open]::backdrop {
+  animation: backdrop-out 0.24s var(--ease-in-out) both;
+}
+.modal-body > * {
+  animation: rise-soft 0.6s var(--ease-out) both;
+}
+.modal-body > :nth-child(1) {
+  animation-delay: 0.08s;
+}
+.modal-body > :nth-child(2) {
+  animation-delay: 0.13s;
+}
+.modal-body > :nth-child(3) {
+  animation-delay: 0.18s;
+}
+.modal-body > :nth-child(4) {
+  animation-delay: 0.23s;
+}
+.modal-body > :nth-child(5) {
+  animation-delay: 0.28s;
+}
+.modal-body > :nth-child(6) {
+  animation-delay: 0.33s;
+}
+.modal-body > :nth-child(n + 7) {
+  animation-delay: 0.38s;
+}
+.modal-body form > * {
+  animation: rise-soft 0.6s var(--ease-out) both;
+}
+.modal-body form > :nth-child(1) {
+  animation-delay: 0.12s;
+}
+.modal-body form > :nth-child(2) {
+  animation-delay: 0.18s;
+}
+.modal-body form > :nth-child(3) {
+  animation-delay: 0.24s;
+}
+.modal-body form > :nth-child(n + 4) {
+  animation-delay: 0.3s;
+}
+.field input,
+.field textarea {
+  transition:
+    border-color 0.35s,
+    box-shadow 0.35s,
+    background 0.35s;
+}
+.consent-check input {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    transform 0.3s var(--ease-spring);
+}
+.consent-check input:checked {
+  transform: scale(1.12);
+}
+.history-item {
+  animation: rise 0.6s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition:
+    transform 0.5s var(--ease-out),
+    border-color 0.35s,
+    background 0.35s;
+}
+@media (hover: hover) {
+  .history-item:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+.transcript-line {
+  animation: rise-soft 0.5s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.delete-confirm,
+.unsaved-close {
+  animation: rise 0.45s var(--ease-out) both;
+}
+.connection-summary,
+.connection-fix,
+.connection-progress {
+  animation: rise 0.6s var(--ease-out) both;
+}
+.notice,
+.error-message {
+  animation: notice-in 0.5s var(--ease-spring) both;
+}
+.error-actions {
+  animation: rise-soft 0.5s var(--ease-out) 0.1s both;
+}
+
+/* ---------- Page atmosphere ---------- */
+.page-light {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- View transitions ---------- */
+.session-center > .living-orb {
+  view-transition-name: tsuko-orb;
+}
+.topbar {
+  view-transition-name: tsuko-topbar;
+}
+.session-controls {
+  view-transition-name: tsuko-controls;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-group(tsuko-orb) {
+  animation-duration: 0.85s;
+  animation-timing-function: var(--ease-glass);
+}
+::view-transition-old(tsuko-orb),
+::view-transition-new(tsuko-orb) {
+  animation-duration: 0.85s;
+  mix-blend-mode: normal;
+}
+::view-transition-group(tsuko-topbar) {
+  animation-duration: 0.3s;
+}
+::view-transition-old(tsuko-controls) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(tsuko-controls) {
+  animation: none;
+}
+[data-transition] .session-controls {
+  animation-delay: 0.45s;
+}
+
+@media (max-height: 600px) {
+  .preview-room .session-controls {
+    animation-name: rise-soft;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-screen {
+    animation: none !important;
+  }
+  /* The thinking ring can't spin, so it closes rather than read as a letter. */
+  .presence-label.state-thinking > span {
+    border-right-color: currentColor;
+  }
+}

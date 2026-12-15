@@ -1,0 +1,14 @@
+Tsuko
+Copyright 2026 Jonathan De Kryger
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+"Tsuko", its logo and the orb mark are not licensed for use by forks.
+
+This product includes third-party material under its own licence:
+
+- ElevenLabs convai-widget-embed 0.18.3 (MIT), Copyright (c) 2025 ElevenLabs.
+  Adapted copy in public/vendor/, with its licence and third-party notices.
+- libsamplerate-js 2.1.2 (MIT) and libsamplerate (BSD-2-Clause). See public/vendor/libsamplerate-LICENSE.md.
+
+npm packages bundled into the build are listed, with their licence texts, in
+third-party-notices.txt, which the build writes. Fonts and other files are in docs/THIRD_PARTY.md.

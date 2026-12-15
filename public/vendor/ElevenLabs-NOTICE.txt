@@ -1,0 +1,5 @@
+ElevenLabs convai-widget-embed 0.18.3 (MIT)
+Upstream: https://github.com/elevenlabs/packages
+Upstream bundle SHA-256: 428f4ee85bcfa5159f08f276b283b868008a4b14e8eb31690b73e6ef3486fb50
+Tsuko changes: callback forwarding; the reason a call failed to start passed on; the audio worklets and the resampler served from this site; no Google Fonts import.
+Rebuild: node scripts/build-widget.mjs

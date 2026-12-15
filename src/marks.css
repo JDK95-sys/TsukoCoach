@@ -1,0 +1,403 @@
+/* The pressure test: four marks that light up as a call reaches them, the
+   score after the call, and a deck of challenges to start from. Loaded after
+   theme.css and built from its tokens: one accent (hot pink, as a pale tint on the deep glass),
+   white ink tiers,
+   transform and opacity for motion. */
+
+/* ---------- The marks during a call ---------- */
+.marks-track {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 560px;
+  margin: 2px auto 0;
+}
+.marks-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marks-row li {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px 3px 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-tint-solid);
+  color: var(--muted-2);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+/* On a small phone the four marks still fit on one row. */
+@media (max-width: 360px) {
+  .marks-row {
+    gap: 3px;
+  }
+  .marks-row li {
+    padding-right: 6px;
+  }
+}
+/* Reaching a mark wipes its fill in from the left, the way a tab indicator moves. */
+.marks-row li::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgba(216, 57, 149, 0.42);
+  clip-path: inset(0 100% 0 0 round 999px);
+  transition: clip-path 0.25s var(--ease-in-out);
+}
+.marks-row li.is-reached {
+  color: var(--ink);
+  border-color: rgba(248, 196, 224, 0.7);
+}
+.marks-row li.is-reached::before {
+  clip-path: inset(0 0 0 0 round 999px);
+}
+.mark-dot {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(252, 255, 255, 0.5);
+  color: var(--ink-deep);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+.mark-dot svg {
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.2s var(--ease-out);
+}
+.is-reached > .mark-dot {
+  background: var(--accent-ink);
+  border-color: var(--accent-ink);
+}
+.is-reached > .mark-dot svg {
+  opacity: 1;
+  transform: none;
+}
+.marks-line {
+  justify-self: stretch;
+  min-width: 0;
+  margin: 0;
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+/* The referee's line is a small capsule of the deep glass, so its small type stays legible on the
+   blue. */
+.marks-line > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--glass-tint-solid);
+  box-shadow: var(--glass-highlight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+  animation: mark-line-in 0.25s var(--ease-out) both;
+}
+.marks-line b {
+  margin-right: 6px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* On a phone the referee's line may take two lines, so a goal reads in full. */
+@media (max-width: 760px) {
+  .marks-line {
+    min-height: 40px;
+  }
+  .marks-line > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    border-radius: 14px;
+    white-space: normal;
+  }
+}
+.marks-track.is-paused .marks-row {
+  opacity: 0.55;
+}
+@keyframes mark-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A reached mark gives the orb's edge a pink pulse, the same gesture Sharp mode uses in its own colour. */
+.sharp-edge.is-mark {
+  border-color: var(--accent-ink);
+}
+
+/* The marks row takes its height from the orb, so the latest words and the controls still fit. */
+.voice-room:has(.marks-track) .session-center > .living-orb {
+  width: clamp(
+    88px,
+    calc(var(--room-height) - 407px - var(--reply-height) - var(--cue-space)),
+    300px
+  );
+}
+.voice-room:has(.marks-track) .session-center > p:not(.small) {
+  display: none;
+}
+@media (min-width: 761px) {
+  .voice-room:has(.marks-track) .session-center > .living-orb {
+    width: clamp(
+      96px,
+      calc(var(--room-height) - 413px - var(--reply-height) - var(--cue-space)),
+      420px
+    );
+  }
+}
+.preview-room .marks-track {
+  margin-top: 10px;
+}
+
+/* ---------- The score after a call ---------- */
+.pressure-result {
+  max-width: 640px;
+  margin: 30px auto 0;
+  padding: 26px 28px;
+  text-align: left;
+}
+.pressure-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.pressure-head .eyebrow {
+  margin: 0;
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.pressure-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pressure-score strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 44px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  animation: score-land 0.3s var(--ease-out) both;
+}
+.pressure-verdict {
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.pressure-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+.pressure-rows {
+  display: grid;
+  gap: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pressure-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.pressure-rows .mark-dot {
+  margin-top: 2px;
+}
+.pressure-rows h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.pressure-rows p {
+  margin: 4px 0 0;
+  color: var(--muted-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pressure-rows .is-reached p {
+  color: var(--ink);
+}
+.pressure-copy {
+  margin-top: 18px;
+}
+@keyframes score-land {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* The full set is rare, so it gets a moment: the ticks land one after another. */
+.pressure-result[data-complete] .pressure-rows .mark-dot {
+  animation: mark-land 0.3s var(--ease-out) both;
+  animation-delay: calc(var(--i) * 70ms + 120ms);
+}
+.pressure-result[data-complete] .pressure-score strong {
+  color: var(--accent-ink);
+}
+@keyframes mark-land {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 760px) {
+  .pressure-result {
+    margin-top: 24px;
+    padding: 22px 20px;
+  }
+  .pressure-score strong {
+    font-size: 38px;
+  }
+}
+
+/* ---------- A deck of challenges ---------- */
+.deal-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 10px 16px 10px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed rgba(248, 196, 224, 0.6);
+  background: var(--glass-tint-solid);
+  color: var(--accent-ink);
+  font-size: 13px;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.12s var(--ease-out);
+}
+.deal-button svg {
+  transition: transform 0.25s var(--ease-out);
+}
+.deal-button:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .deal-button:hover {
+    background: rgba(2, 52, 88, 0.8);
+    border-color: rgba(248, 196, 224, 0.9);
+  }
+  .deal-button:hover svg {
+    transform: rotate(-8deg);
+  }
+}
+.starter > h3 {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+/* A dealt card arrives like a card turned over onto the table. */
+.starter.is-dealt {
+  margin-top: 16px;
+  padding: 22px 24px;
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(248, 196, 224, 0.5);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-highlight);
+  animation: deal-in 0.3s var(--ease-out) both;
+  transform-origin: 50% 0;
+}
+.starter.is-dealt > span {
+  color: var(--accent-ink);
+}
+@media (max-width: 760px) {
+  .starter.is-dealt {
+    padding: 20px;
+  }
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateX(-12deg) translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- The four marks, explained on the home page ---------- */
+.conversation-promise > .promise-marks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  justify-content: center;
+  gap: 14px 28px;
+  text-align: left;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.promise-marks b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.conversation-promise > p.promise-note {
+  margin: 22px auto 0;
+  color: var(--muted-2);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  letter-spacing: 0;
+}
+@media (max-width: 760px) {
+  .conversation-promise > .promise-marks {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 300px;
+    margin: 0 auto;
+  }
+}
