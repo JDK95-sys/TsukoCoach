@@ -2,9 +2,44 @@
 
 **Bring ambition. Expect pushback.**
 
+![Tsuko's studio: the living orb, the four marks and the start button](docs/media/hero.webp)
+
 Tsuko is a voice coach for people who want to use generative AI well. You talk an AI idea through out loud for up to ten minutes. Tsuko asks the question you skipped, keeps what you know apart from what you assume, and leaves you with one small step you can test. A call can reach four marks (a goal, its weak spot, a better plan and a test), and the end screen scores it.
 
 It runs as a website on Netlify and as an iPhone app built from the same code with Capacitor. Licensed under Apache-2.0.
+
+## See it in action
+
+<table>
+<tr>
+<td width="40%" valign="top">
+<img src="docs/media/demo.webp" alt="A scripted example call: a founder wants AI to blame churn on slow support, and Tsuko asks why the other ten customers left" width="100%">
+</td>
+<td valign="top">
+
+**A scripted example call, with a fictional case.** A founder wants an AI-written board update to say slow support drove churn. Two exit interviews mentioned it; twelve customers left. Tsuko asks about the other ten.
+
+The orb answers the voice: it listens, thinks and speaks. Captions rise word by word, and the progress bar tracks the call's chapters.
+
+▶ [Watch the full narrated film (1:40, with sound)](public/media/tsuko-voice-film-web-v8.mp4)
+
+The same session ships inside the app as a silent sandbox, so anyone can explore the interface without a microphone or an account.
+
+</td>
+</tr>
+</table>
+
+### How a call goes
+
+![Five moments of the example call: the ambition, the question, a better prompt, the test and the closing brief](docs/media/storyboard.webp)
+
+Every call aims for the four marks. A second, silent agent (the referee) reads the transcript and lights each one as it's reached. The call ends with a short brief: the goal, the risk, the next step and what's still unknown.
+
+### On the phone
+
+![Tsuko on an iPhone: the studio, Tsuko's question, the closing brief and the consent step](docs/media/screens.webp)
+
+The studio, Tsuko's question mid-call, the closing brief, and the consent step before every call, which says plainly who processes the audio.
 
 ## Quick start
 
