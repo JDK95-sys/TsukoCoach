@@ -58,10 +58,11 @@ Install [Node.js 24](https://nodejs.org/) and Git, then run:
 git clone https://github.com/JDK95-sys/TsukoCoach.git
 cd TsukoCoach
 npm ci
-npm run dev
+npm run build
+npx vite preview --host 127.0.0.1 --port 8888
 ```
 
-Open <http://localhost:5173>. With no settings at all you can explore the studio, watch the narrated example and try the silent sandbox. Live voice requires the next steps because the signed conversation URLs and sign-in depend on the deployed server.
+Open <http://localhost:8888>. With no settings at all you can explore the studio, watch the narrated example and try the silent sandbox. This is a local preview of the built interface, not the live voice server. To develop with Vite and the Netlify local runtime, run `npm run dev` instead and open <http://localhost:5173>. Live voice requires the next steps because the signed conversation URLs and sign-in depend on the deployed server.
 
 ## Run your own instance
 
