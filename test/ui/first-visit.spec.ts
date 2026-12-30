@@ -15,7 +15,7 @@ test.use({
   permissions: ['microphone'],
 });
 const greeting =
-  "Hi, I'm Tsuko. Tell me about an AI idea you're weighing, and we'll leave with one small step you can actually test. Keep it fictional or public, so no names or business secrets. What's on your mind?";
+  "Hi, I'm Tsuko. Tell me about a business idea you're weighing, and we'll leave with one small step you can actually test. Keep it fictional or public, so no names or business secrets. What's on your mind?";
 const line =
   'A fictional team wants to upload customer records into a public AI tool. Challenge that approach.';
 
@@ -93,7 +93,7 @@ test('sign-in says it is by invitation and gives everyone else the example sessi
     }),
   );
   await page.goto('/');
-  await expect(page.getByText('Talk through an AI idea, out loud.')).toBeVisible();
+  await expect(page.getByText('Talk through a business idea, out loud.')).toBeVisible();
   await page.getByRole('button', { name: 'Sign in to talk', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Sign in', exact: true })).toBeVisible();
   await expect(

@@ -1,15 +1,7 @@
 import { getSettings } from '@netlify/identity';
 import type { Config, Context } from '@netlify/functions';
 import { credentials, withAppCors } from './_shared/app-origin.ts';
-import {
-  billingConfiguration,
-  billingStore,
-  configuration,
-  json,
-  sessionStore,
-} from './_shared/platform.ts';
-import { planStatus, readBilling } from './_shared/billing.ts';
-import type { PlanStatus } from '../../src/plans.ts';
+import { configuration, json, sessionStore } from './_shared/platform.ts';
 import { readIdentity } from './_shared/identity.ts';
 import { isAdmin, isReviewer, memberKey, callAvailability } from './_shared/pilot.ts';
 
@@ -61,26 +53,7 @@ export default withAppCors(async (request: Request, context: Context) => {
       /* The authoritative session endpoint still checks storage before issuing a credential. */
     }
   }
-  // With plans on: the person's plan and calls left this month. A used-up month blocks new calls.
-  const billingOn = billingConfiguration().enabled;
-  let plan: PlanStatus | null = null;
-  if (billingOn && user?.confirmedAt) {
-    try {
-      plan = planStatus(await readBilling(billingStore(context), memberKey(user.id)), Date.now());
-      if (
-        availability &&
-        !availability.blockedReason &&
-        !isReviewer(user) &&
-        plan.callsLeftThisMonth <= 0
-      )
-        availability = { ...availability, blockedReason: 'monthly_allowance_used' as never };
-    } catch {
-      /* The session endpoint checks the allowance itself. */
-    }
-  }
   return json({
-    billing: billingOn,
-    plan,
     ready: voiceBlockReason === null,
     voiceBlockReason,
     authState: identity.state,

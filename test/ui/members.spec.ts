@@ -145,3 +145,23 @@ test('the email confirmation link signs the new person in on the website', async
   await expect.poll(() => new URL(page.url()).hash).toBe('');
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('self-hosted accounts show daily limits without a payment plan', async ({ page }) => {
+  await members(page, {
+    signedIn: true,
+    invited: true,
+    availability: { callsLeft: 2, blockedReason: null },
+    // Even an older cached status cannot reopen a retired payment flow.
+    billing: true,
+    plan: { plan: 'free', callsLeftThisMonth: 0, callsPerMonth: 2 },
+  });
+  await page.goto('/');
+  await expect(page.getByText('Talk through a business idea, out loud.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Plans', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Sign(ed)? in$/ }).click();
+  await expect(page.getByText('of 3 conversations left today')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'See plans' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'Begin a conversation', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /I’m 18 or older/ })).toBeVisible();
+});

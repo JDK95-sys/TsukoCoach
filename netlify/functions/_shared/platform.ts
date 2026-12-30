@@ -8,43 +8,6 @@ import {
   type ServiceState,
 } from './pilot.ts';
 import type { IdeaShelf, IdeaStore } from './ideas.ts';
-import type { BillingRecord, BillingStore } from './billing.ts';
-
-/** Plans and payments, when the operator has set Stripe up in Netlify. Without these, nothing changes:
- *  calls follow TSUKO_ACCESS alone and no plan is shown. */
-export function billingConfiguration() {
-  const secretKey = Netlify.env.get('STRIPE_SECRET_KEY') ?? '';
-  const monthly = Netlify.env.get('STRIPE_PRICE_MONTHLY') ?? '';
-  const yearly = Netlify.env.get('STRIPE_PRICE_YEARLY') ?? '';
-  return {
-    enabled: Boolean(secretKey && monthly && yearly),
-    secretKey,
-    webhookSecret: Netlify.env.get('STRIPE_WEBHOOK_SECRET') ?? '',
-    prices: { month: monthly, year: yearly },
-  };
-}
-export function billingStore(context: Context): BillingStore {
-  const store =
-    context.deploy.context === 'production'
-      ? getStore({ name: 'tsuko-billing', consistency: 'strong', region: 'eu-central-1' })
-      : getDeployStore({
-          name: 'tsuko-billing-preview',
-          consistency: 'strong',
-          region: 'eu-central-1',
-        });
-  return {
-    getWithMetadata: async key => {
-      const result = await store.getWithMetadata(key, { type: 'json' });
-      if (!result) return null;
-      if (!result.etag) throw new RequestError(503, 'unavailable');
-      const data: BillingRecord = result.data;
-      return { data, etag: result.etag };
-    },
-    setJSON: (key, value, options) => store.setJSON(key, value, options),
-    delete: key => store.delete(key),
-  };
-}
-
 /** Each account's idea tracker, one entry per account. Kept apart from the calls' shared state, so
  *  editing an idea never contends with a call starting. Preview/local data never shares production's. */
 export function ideaStore(context: Context): IdeaStore {

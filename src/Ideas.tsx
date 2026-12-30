@@ -74,7 +74,7 @@ function starterFor(idea: Idea): Starter {
   return {
     title: idea.title,
     subtitle: stage ? `From your ideas · ${markLabel[stage]}` : 'From your ideas',
-    prompt: `My AI idea: ${idea.title}. ${ask}`,
+    prompt: `My idea: ${idea.title}. ${ask}`,
   };
 }
 
@@ -219,7 +219,7 @@ function IdeaEditor({
   );
 }
 
-/** Your ideas: each AI idea someone is working on, where it stands on the four marks, and its orb. */
+/** Your ideas: each idea someone is working on, where it stands on the four marks, and its orb. */
 export function Ideas({
   onDirtyChange,
   onTalk,
@@ -399,7 +399,7 @@ export function Ideas({
                 earns its marks.
               </p>
               <p>
-                Name an AI idea you’re working on. Take it through Goal, Weak spot, Better plan and
+                Name an idea you’re working on. Take it through Goal, Weak spot, Better plan and
                 Test, and the orb shows where it stands.
               </p>
             </div>

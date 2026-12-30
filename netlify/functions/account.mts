@@ -4,8 +4,7 @@ import { credentials, withAppCors } from './_shared/app-origin.ts';
 import { assertSameOrigin, memberKey, RequestError, readBody } from './_shared/pilot.ts';
 import { deleteAccountData } from './_shared/history.ts';
 import { deleteAllIdeas } from './_shared/ideas.ts';
-import { deleteBilling } from './_shared/billing.ts';
-import { billingStore, errorResponse, ideaStore, json, sessionStore } from './_shared/platform.ts';
+import { errorResponse, ideaStore, json, sessionStore } from './_shared/platform.ts';
 import { readIdentity } from './_shared/identity.ts';
 
 // Deletes the signed-in person's account from inside the app, as the App Store
@@ -25,8 +24,6 @@ export default withAppCors(async (request: Request, context: Context) => {
     if (!identity.user?.id) throw new RequestError(401, 'sign_in_required');
     await deleteAccountData(sessionStore(context), memberKey(identity.user.id));
     await deleteAllIdeas(ideaStore(context), memberKey(identity.user.id));
-    // The billing record goes too. A running subscription is cancelled in Stripe, by the person or the operator.
-    await deleteBilling(billingStore(context), memberKey(identity.user.id));
     try {
       await admin.deleteUser(identity.user.id);
     } catch {

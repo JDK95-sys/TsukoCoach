@@ -3,7 +3,6 @@ import { HOLD_SECONDS, PILOT_LIMITS, spell } from './limits';
 import { REPORT_DETAIL_LIMIT } from './report-reasons';
 import { bundled, siteOrigin } from './native';
 import { beforeAbort } from './signals';
-import type { PlanStatus } from './plans';
 
 export type ServiceStatus = {
   ready: boolean;
@@ -20,9 +19,6 @@ export type ServiceStatus = {
   callsPerPerson?: number | null;
   /** Tsuko's operators (the "admin" Identity role) can read reports. */
   admin?: boolean;
-  /** Whether plans and payments are on (Stripe set up in Netlify), and this person's plan. */
-  billing?: boolean;
-  plan?: PlanStatus | null;
   // Whether calls can show the four marks.
   marks?: boolean;
 };
@@ -87,11 +83,6 @@ export const messages: Record<string, string> = {
   history_window_closed: 'This conversation can no longer be updated.',
   invalid_history: 'The conversation could not be saved. Please keep a local copy if needed.',
   invalid_note: 'Your note couldn’t be saved. Keep it within the field limits and try again.',
-  monthly_allowance_used:
-    'You’ve had this month’s conversations. Upgrade for more, or come back next month.',
-  billing_unavailable:
-    'Payments are unavailable right now. Nothing was charged. Please try again later.',
-  no_subscription: 'There’s no subscription on this account yet.',
   invalid_idea: 'Your idea couldn’t be saved. Keep each field within its limit and try again.',
   idea_not_found: 'This idea is unavailable or has been deleted.',
   idea_conflict: 'This idea was edited in another window. Reload it before editing again.',

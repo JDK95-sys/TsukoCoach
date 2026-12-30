@@ -1,5 +1,5 @@
-// Writes the public privacy policy, terms of use, help and pricing pages into dist/ (served at
-// /privacy/, /terms/, /support/ and /pricing/). App Store Connect needs the privacy and support URLs. Who publishes Tsuko and
+// Writes the public privacy policy, terms of use, help pages into dist/ (served at
+// /privacy/, /terms/, /support/). App Store Connect needs the privacy and support URLs. Who publishes Tsuko and
 // how to reach them come from the build environment, so they can be set in Netlify without a code change:
 //   TSUKO_PUBLISHER      the person or company that publishes Tsuko
 //   TSUKO_SUPPORT_EMAIL  the address people write to
@@ -7,7 +7,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { HISTORY_DAYS } from '../src/history-types.ts';
 import { CALL_MINUTES, spell } from '../src/limits.ts';
-import { PLANS } from '../src/plans.ts';
 
 const escape = text =>
   text.replace(
@@ -33,13 +32,8 @@ const fields = {
   // The limits the app states, from the same source.
   days: String(HISTORY_DAYS),
   minutes: spell(CALL_MINUTES),
-  // The plans the app sells, from the same source as the server's allowance.
-  freeCalls: String(PLANS.free.callsPerMonth),
-  paidCalls: String(PLANS.tsuko.callsPerMonth),
-  monthly: String(PLANS.tsuko.monthly),
-  yearly: String(PLANS.tsuko.yearly),
 };
-const pages = ['privacy', 'terms', 'support', 'pricing'];
+const pages = ['privacy', 'terms', 'support'];
 for (const page of pages) {
   const html = readFileSync(`pages/${page}.html`, 'utf8').replace(/\{\{(\w+)\}\}/g, (_, name) => {
     if (!(name in fields)) throw new Error(`pages/${page}.html has an unknown field: ${name}`);
