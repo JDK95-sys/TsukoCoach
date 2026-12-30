@@ -1,4 +1,5 @@
 import { test, expect, type Page, type WebSocketRoute } from '@playwright/test';
+import { deck } from '../../src/starters';
 
 // The guidance a first-time visitor relies on: what sign-in needs, a starting line that follows
 // them into the call, the language chosen before the call, and Tsuko's words staying readable
@@ -241,12 +242,13 @@ test('a long dealt line under Tsuko’s words leaves the whole call in view', as
   await page.goto('/');
   // The deck's longest line takes two lines under Tsuko's words here. The deal is random, so fix
   // it for this one click: the third of the twelve cards.
-  const longest =
-    'A fictional restaurant wants AI to reply to every online review within an hour. Help me design a safe first test.';
-  await page.evaluate(() => {
+  const longestCard = deck.reduce((a, b) => (a.prompt.length >= b.prompt.length ? a : b));
+  const longest = longestCard.prompt;
+  const draw = (deck.indexOf(longestCard) + 0.5) / deck.length;
+  await page.evaluate(value => {
     Object.assign(window, { random: Math.random });
-    Math.random = () => 0.2;
-  });
+    Math.random = () => value;
+  }, draw);
   await page.getByRole('button', { name: 'Or deal me a challenge', exact: true }).click();
   await page.evaluate(() => (Math.random = (window as unknown as { random: () => number }).random));
   const card = page.locator('.starter.is-dealt');

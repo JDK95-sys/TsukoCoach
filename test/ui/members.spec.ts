@@ -159,7 +159,7 @@ test('self-hosted accounts show daily limits without a payment plan', async ({ p
   await expect(page.getByText('Talk through a business idea, out loud.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Plans', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /^Sign(ed)? in$/ }).click();
-  await expect(page.getByText('of 3 conversations left today')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('of 3 conversations left today')).toBeVisible();
   await expect(page.getByRole('button', { name: 'See plans' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('button', { name: 'Begin a conversation', exact: true }).click();
