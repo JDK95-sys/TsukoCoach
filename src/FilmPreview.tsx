@@ -168,8 +168,8 @@ export function FilmPreview({
             <em>a little pressure.</em>
           </h1>
           <p>
-            Bring your AI idea. Challenge the assumptions, work through the risks, and find a
-            practical next step.
+            Bring your idea. Challenge the assumptions, work through the risks, and find a practical
+            next step.
           </p>
           <p className="film-disclosure">
             A scripted example session with a fictional case. Tsuko speaks in the voice it uses in

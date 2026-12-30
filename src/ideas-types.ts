@@ -1,6 +1,6 @@
 import { stages, type Stage } from './referee';
 
-/** One AI idea a person is working through, and what they wrote at each of the four marks. */
+/** One idea a person is working through, and what they wrote at each of the four marks. */
 export type Idea = {
   id: string;
   title: string;

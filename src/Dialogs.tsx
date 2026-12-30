@@ -16,8 +16,8 @@ export function About() {
         handle a question.
       </p>
       <p>
-        Tsuko is a GenAI voice coach for people turning ambition into decisions. Bring a use case,
-        an assumption or a workflow. Work through it out loud.
+        Tsuko is a voice coach for people turning ambition into decisions. Bring a business idea,
+        strategic choice, assumption or AI use case. Work through it out loud.
       </p>
       <div className="about-item">
         <h3>Get specific.</h3>
@@ -25,7 +25,7 @@ export function About() {
       </div>
       <div className="about-item">
         <h3>Invite the difficult question.</h3>
-        <p>Explore weak assumptions, data boundaries and where a human stays involved.</p>
+        <p>Explore weak assumptions, trade-offs, evidence and where a human stays involved.</p>
       </div>
       <div className="about-item">
         <h3>Leave with a small next step.</h3>
@@ -93,11 +93,12 @@ export function Privacy({ pilot }: { pilot: boolean }) {
       <h3>How voice works</h3>
       <p>
         Your voice and conversation are processed by ElevenLabs, which runs the voice, and by the
-        language model it uses (Anthropic’s Claude, or Google Gemini until Tsuko’s new voice is
-        switched on). Hosting and sign-in are provided by Netlify. When the four marks are on, the
-        text of the call also goes to a second ElevenLabs agent that only scores which marks were
-        reached, using Google Gemini. It never speaks or keeps a memory of you. This is not a
-        promise of professional confidentiality or EU-only processing.
+        language model configured by your operator, such as Anthropic’s Claude or Google Gemini.
+        Hosting and sign-in are provided by Netlify. When the four marks are on, the text also goes
+        to an optional second ElevenLabs agent and its configured model, which only checks which
+        marks were reached. It never speaks. This is not a promise of professional confidentiality,
+        zero retention or EU-only processing. See the privacy policy for the providers and settings
+        of this instance.
       </p>
       <h3>What this app keeps</h3>
       <p>
@@ -110,10 +111,9 @@ export function Privacy({ pilot }: { pilot: boolean }) {
         stays in browser memory and clears when the session ends. The four marks and their short
         summaries stay on the end screen until you leave it. Ideas you add in Your ideas, and what
         you write at their marks, stay until you delete them or your account; they are never sent to
-        the voice agent. If you take a paid plan, Stripe handles the payment; we keep only your
-        Stripe customer reference, your plan's status and renewal date, and how many conversations
-        you had this month. This app does not record audio. Sign-in uses Netlify Identity cookies
-        and browser storage. Signing out clears the local sign-in session.
+        the voice agent unless you deliberately bring an idea into a call. This app does not record
+        audio. Sign-in uses Netlify Identity cookies and browser storage. Signing out clears the
+        local sign-in session.
       </p>
       <p>
         We store a hashed account identifier, call counts, random session IDs with the consent you
@@ -201,9 +201,9 @@ export function Consent({
       </p>
       <p>
         You’ll be speaking with AI. Your microphone audio is processed by ElevenLabs, which runs the
-        voice, and the language model behind it (Anthropic’s Claude, or Google Gemini until Tsuko’s
-        new voice is switched on) for this conversation. The four marks are judged with Google
-        Gemini.
+        voice, and the language model configured for this instance. If enabled, a second ElevenLabs
+        agent and its configured model judge the four marks. Read the privacy policy for the
+        specific providers and retention settings before continuing.
       </p>
       <p>
         Use fictional or public examples only. No confidential information, personal records or
@@ -212,8 +212,9 @@ export function Consent({
       <p className="small">
         {perPerson !== null &&
           `Each account can have ${spell(perPerson)} conversation${perPerson === 1 ? '' : 's'} a day. `}
-        A call counts only once it connects, so a cancelled or failed connection costs nothing.
-        Sessions end after {spell(CALL_MINUTES)} minutes or when you leave Tsuko.
+        A call counts toward your app allowance only once it connects. Your operator’s provider
+        charges may differ. Sessions end after {spell(CALL_MINUTES)} minutes or when you leave
+        Tsuko.
       </p>
       {chosen && (
         <div className="session-cue">
@@ -241,9 +242,9 @@ export function Consent({
           checked={agreed}
           onChange={event => setAgreed(event.target.checked)}
         />
-        I’m 18 or older, understand this is AI, agree that ElevenLabs, Anthropic (Claude) and Google
-        (Gemini) process my voice and words for this conversation, and will use fictional or public
-        examples.
+        I’m 18 or older, understand this is AI, have read the privacy policy, agree that ElevenLabs
+        and the configured model providers process my voice and words for this conversation, and
+        will use fictional or public examples.
       </label>
       <label className="consent-check">
         <input

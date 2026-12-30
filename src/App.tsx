@@ -21,7 +21,6 @@ import { Access } from './Access';
 import { About, Consent, Install, Privacy, SharpConsent, Transcript } from './Dialogs';
 import { History } from './History';
 import { Ideas } from './Ideas';
-import { Pricing } from './Pricing';
 import { Reports } from './Reports';
 import { FilmPreview } from './FilmPreview';
 import { AmbientLight } from './AmbientLight';
@@ -48,7 +47,6 @@ const LINE_HOLD_MS = 250;
 type Dialog =
   | 'history'
   | 'ideas'
-  | 'pricing'
   | 'access'
   | 'privacy'
   | 'install'
@@ -263,23 +261,6 @@ export function App() {
     shownOnce.current = true;
   }, [stage.shown]);
 
-  // Back from Stripe: say what happened, drop the marker from the address, and fetch the new plan.
-  useEffect(() => {
-    const result = new URLSearchParams(location.search).get('billing');
-    if (!result) return;
-    history.replaceState(null, '', location.pathname);
-    if (result === 'success') setDialog('pricing');
-    void account.refresh();
-  }, []);
-  // From the pricing page: /?plans=open|month|year opens Plans with that billing period chosen.
-  const [plansInterval, setPlansInterval] = useState<'month' | 'year'>('month');
-  useEffect(() => {
-    const choice = new URLSearchParams(location.search).get('plans');
-    if (!choice) return;
-    history.replaceState(null, '', location.pathname);
-    if (choice === 'year') setPlansInterval('year');
-    setDialog('pricing');
-  }, []);
   useEffect(() => {
     let cancelled = false;
     void account.refresh();
@@ -396,10 +377,6 @@ export function App() {
       return;
     }
     if (session.needsReload) return;
-    if ((status.availability?.blockedReason as string) === 'monthly_allowance_used') {
-      setDialog('pricing');
-      return;
-    }
     if (!status.signedIn || !status.invited || status.availability?.blockedReason) {
       setDialog('access');
       return;
@@ -436,7 +413,6 @@ export function App() {
   const titles: Record<Dialog, string> = {
     history: 'Your conversations',
     ideas: 'Your ideas',
-    pricing: 'Plans',
     access:
       access.callback?.type === 'recovery'
         ? 'Reset your password'
@@ -664,7 +640,6 @@ export function App() {
           <span>An AI coach. A human decision.</span>
           <div>
             <button onClick={() => setDialog('about')}>The approach</button>
-            {status?.billing && <button onClick={() => setDialog('pricing')}>Plans</button>}
             <button onClick={() => setDialog('privacy')}>Privacy</button>
             <a href={sitePage('/support/')} target="_blank" rel="noopener">
               Help
@@ -745,13 +720,6 @@ export function App() {
                 </button>
               </>
             ))}
-          {shownDialog === 'pricing' && (
-            <Pricing
-              status={status}
-              onSignIn={() => setDialog('access')}
-              initialInterval={plansInterval}
-            />
-          )}
           {shownDialog === 'access' && (
             <Access
               access={access}
