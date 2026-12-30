@@ -14,7 +14,7 @@ type AccessProps = {
   /** A call is on: account changes wait until it ends. */
   live: boolean;
   checkingConnection: boolean;
-  onOpen: (dialog: 'history' | 'reports' | 'pricing') => void;
+  onOpen: (dialog: 'history' | 'reports') => void;
   onCheckConnection: () => void;
   onWatchExample: () => void;
 };
@@ -71,20 +71,6 @@ export function Access({
               </p>
               <button className="text-button" disabled={busy} onClick={access.refreshAvailability}>
                 Refresh availability
-              </button>
-            </div>
-          )}
-          {status.billing && status.plan && (
-            <div className="access-allowance">
-              <span className="eyebrow">
-                Your plan · {status.plan.plan === 'tsuko' ? 'Tsuko' : 'Free'}
-              </span>
-              <strong>
-                {status.plan.callsLeftThisMonth}{' '}
-                <small>{`of ${status.plan.callsPerMonth} conversations left this month`}</small>
-              </strong>
-              <button className="text-button" onClick={() => onOpen('pricing')}>
-                {status.plan.plan === 'tsuko' ? 'Manage your plan' : 'See plans'}
               </button>
             </div>
           )}

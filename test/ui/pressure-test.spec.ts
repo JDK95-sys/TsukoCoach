@@ -15,7 +15,7 @@ test.use({
   permissions: ['microphone', 'clipboard-read', 'clipboard-write'],
 });
 const greeting =
-  "Hi, I'm Tsuko. Tell me about an AI idea you're weighing, and we'll leave with one small step you can actually test.";
+  "Hi, I'm Tsuko. Tell me about a business idea you're weighing, and we'll leave with one small step you can actually test.";
 const refereeUrl =
   'wss://api.elevenlabs.io/v1/convai/conversation?agent_id=referee&conversation_signature=fake-local-test';
 

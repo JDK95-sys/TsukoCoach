@@ -5,7 +5,7 @@ export const examples: readonly Starter[] = [
     title: 'Pressure-test an idea',
     subtitle: 'Find the question you haven’t asked.',
     prompt:
-      'A fictional business wants to use AI to draft proposals. Help me find the weakest assumption.',
+      'A fictional business wants to launch a new service. Help me find the weakest assumption.',
   },
   {
     title: 'Spot the blind spots',
@@ -17,12 +17,24 @@ export const examples: readonly Starter[] = [
     title: 'Make the next move',
     subtitle: 'Turn a broad ambition into a small test.',
     prompt:
-      'A fictional team spends hours rewriting public product descriptions. Help me design a small AI experiment.',
+      'A fictional team wants to test a new sales channel. Help me design a small experiment.',
   },
 ];
 
 // Fictional challenges to deal when someone wants a case to test. Each one has a weak spot worth finding.
 export const deck: readonly Starter[] = [
+  {
+    title: 'The new market',
+    subtitle: 'A new audience. The same product?',
+    prompt:
+      'A fictional company wants to expand into a new market. Challenge the assumption that demand will be the same.',
+  },
+  {
+    title: 'The launch bet',
+    subtitle: 'A big launch before the first customer.',
+    prompt:
+      'A fictional founder wants to build a full product before testing demand. Help me find a smaller first experiment.',
+  },
   {
     title: 'The always-on sales rep',
     subtitle: 'Every email answered. By whom?',

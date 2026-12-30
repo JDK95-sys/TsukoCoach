@@ -460,13 +460,13 @@ export function Home({
             </span>
           </h1>
         </div>
-        <div className="hero-kicker">Your GenAI sparring partner</div>
+        <div className="hero-kicker">Your business sparring partner</div>
         {/* The lead sits in the open: on a wide screen three large light lines at the right of the
             headline; on a phone the first line is a statement in the headline's own voice under
             the orb and the other two its supporting lines (home.css). */}
         <p className="lead">
           <span className="lead-open">
-            Talk through an AI idea, out loud.
+            Talk through a business idea, out loud.
             <br />
           </span>
           <span className="lead-rest">
