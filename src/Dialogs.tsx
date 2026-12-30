@@ -202,8 +202,11 @@ export function Consent({
       <p>
         You’ll be speaking with AI. Your microphone audio is processed by ElevenLabs, which runs the
         voice, and the language model configured for this instance. If enabled, a second ElevenLabs
-        agent and its configured model judge the four marks. Read the privacy policy for the
-        specific providers and retention settings before continuing.
+        agent and its configured model judge the four marks. Read the{' '}
+        <a href={sitePage('/privacy/')} target="_blank" rel="noopener">
+          privacy policy
+        </a>{' '}
+        for the specific providers and retention settings before continuing.
       </p>
       <p>
         Use fictional or public examples only. No confidential information, personal records or

@@ -164,4 +164,7 @@ test('self-hosted accounts show daily limits without a payment plan', async ({ p
   await page.getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('button', { name: 'Begin a conversation', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /I’m 18 or older/ })).toBeVisible();
+  await expect(
+    page.getByRole('dialog').getByRole('link', { name: 'privacy policy' }),
+  ).toHaveAttribute('href', '/privacy/');
 });
